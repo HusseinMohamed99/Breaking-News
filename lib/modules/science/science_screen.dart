@@ -12,11 +12,14 @@ class ScienceScreen extends StatelessWidget {
     return BlocConsumer<NewsCubit, NewsStates>(
       listener: (context, state) {},
       builder: (context, state) {
-        var list = NewsCubit.get(context).science;
+        final cubit = NewsCubit.get(context);
 
         return articleBuilder(
-          list: list,
           context,
+          list: cubit.science,
+          isLoading: state is NewsGetScienceLoadingState,
+          error: cubit.errors['science'],
+          onRetry: () => cubit.getScience(forceRefresh: true),
         );
       },
     );

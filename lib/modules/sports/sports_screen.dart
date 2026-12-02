@@ -17,11 +17,14 @@ class _SportsScreenState extends State<SportsScreen> {
     return BlocConsumer<NewsCubit, NewsStates>(
       listener: (context, state) {},
       builder: (context, state) {
-        var list = NewsCubit.get(context).sports;
+        final cubit = NewsCubit.get(context);
 
         return articleBuilder(
-          list: list,
           context,
+          list: cubit.sports,
+          isLoading: state is NewsGetSportsLoadingState,
+          error: cubit.errors['sports'],
+          onRetry: () => cubit.getSports(forceRefresh: true),
         );
       },
     );

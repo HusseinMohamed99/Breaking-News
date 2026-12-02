@@ -4,23 +4,19 @@ import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
 import 'package:breaking_news/shared/enum/enum.dart';
 import 'package:breaking_news/shared/network/local/cache_helper.dart';
-import 'package:breaking_news/shared/network/remote/dio_helper.dart';
 import 'package:breaking_news/shared/styles/themes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:wakelock/wakelock.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ScreenUtil.ensureScreenSize();
-  Wakelock.enable();
   Bloc.observer = MyBlocObserver();
   await CacheHelper.init();
 
   bool? isDark = CacheHelper.getBoolean(key: 'isDark');
-  DioHelper.init();
 
   runApp(MyApp(isDark: isDark));
 }
@@ -38,14 +34,10 @@ class MyApp extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
+          // Only the General feed is fetched at startup. The other six
+          // categories load lazily when their tab is tapped.
           create: (context) => NewsCubit()
             ..getGeneral()
-            ..getEntertainment()
-            ..getHealth()
-            ..getTechnology()
-            ..getSports()
-            ..getBusiness()
-            ..getScience()
             ..changeAppMode(
               fromShared: isDark,
             ),
@@ -69,8 +61,8 @@ class MyApp extends StatelessWidget {
                 theme: getThemeData[AppTheme.lightTheme],
                 darkTheme: getThemeData[AppTheme.darkTheme],
                 themeMode: NewsCubit.get(context).isDark
-                    ? ThemeMode.light
-                    : ThemeMode.dark,
+                    ? ThemeMode.dark
+                    : ThemeMode.light,
                 home: const NewsScreen(),
               );
             },

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:breaking_news/modules/business/business_screen.dart';
 import 'package:breaking_news/modules/entertainment/entertainment_screen.dart';
 import 'package:breaking_news/modules/general/general_screen.dart';
@@ -6,6 +8,7 @@ import 'package:breaking_news/modules/science/science_screen.dart';
 import 'package:breaking_news/modules/sports/sports_screen.dart';
 import 'package:breaking_news/modules/technology/technology_screen.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
+import 'package:breaking_news/shared/models/article.dart';
 import 'package:breaking_news/shared/network/local/cache_helper.dart';
 import 'package:breaking_news/shared/network/remote/dio_helper.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +18,8 @@ class NewsCubit extends Cubit<NewsStates> {
   NewsCubit() : super(NewsInitialState());
 
   static NewsCubit get(context) => BlocProvider.of(context);
+
+  final NewsApiClient _apiClient = NewsApiClient();
 
   int currentIndex = 0;
   List<String> title = [
@@ -92,199 +97,170 @@ class NewsCubit extends Cubit<NewsStates> {
     emit(NewsBottomNavState());
   }
 
-  static const String apiKey = 'bac2e727513c4a49882b1e3c7aac6b5b';
+  /// Last error message per key (`general`, `sports`, ... `search`).
+  /// `null` means the last fetch for that key succeeded (or never ran).
+  /// Screens read this to show an error state with a retry button.
+  final Map<String, String?> errors = <String, String?>{};
 
-  List<dynamic> general = [];
+  List<Article> general = [];
+  List<Article> sports = [];
+  List<Article> business = [];
+  List<Article> science = [];
+  List<Article> technology = [];
+  List<Article> health = [];
+  List<Article> entertainment = [];
+  List<Article> search = [];
 
-  void getGeneral() {
-    emit(NewsGetGeneralLoadingState());
-    if (general.isEmpty) {
-      DioHelper.getData(
-        url: 'v2/top-headlines',
-        query: {
-          'country': 'us',
-          'category': 'general',
-          'apiKey': apiKey,
-        },
-      ).then((value) {
-        general = value.data['articles'];
-        debugPrint(general[0]['title']);
-        emit(NewsGetGeneralSuccessState());
-      }).catchError((error) {
-        debugPrint(error.toString());
-        emit(NewsGetGeneralErrorState(error.toString()));
-      });
-    } else {
-      emit(NewsGetGeneralSuccessState());
+  Timer? _searchDebounce;
+
+  /// Single generic fetch backing every category method.
+  ///
+  /// An empty response is a valid empty list, never a crash: no code here
+  /// (or in the UI) indexes into a list without checking it first.
+  /// Already-loaded categories are returned from cache unless
+  /// [forceRefresh] is `true` (used by the retry button).
+  Future<void> _fetchCategory({
+    required String key,
+    required List<Article> current,
+    required NewsStates loadingState,
+    required NewsStates successState,
+    required NewsStates Function(String error) errorState,
+    required void Function(List<Article> articles) assign,
+    bool forceRefresh = false,
+  }) async {
+    emit(loadingState);
+    if (!forceRefresh && current.isNotEmpty) {
+      emit(successState);
+      return;
+    }
+    try {
+      final articles = await _apiClient.getTopHeadlines(key);
+      if (isClosed) return;
+      assign(articles);
+      errors[key] = null;
+      emit(successState);
+    } catch (error) {
+      if (isClosed) return;
+      errors[key] = error.toString();
+      emit(errorState(error.toString()));
     }
   }
 
-  List<dynamic> sports = [];
-
-  void getSports() {
-    emit(NewsGetSportsLoadingState());
-    DioHelper.getData(
-      url: 'v2/top-headlines',
-      query: {
-        'country': 'us',
-        'category': 'sports',
-        'apiKey': apiKey,
-      },
-    ).then((value) {
-      sports = value.data['articles'];
-      debugPrint(sports[0]['title']);
-      emit(NewsGetSportsSuccessState());
-    }).catchError((error) {
-      debugPrint(error.toString());
-      emit(NewsGetSportsErrorState(error.toString()));
-    });
+  void getGeneral({bool forceRefresh = false}) {
+    unawaited(_fetchCategory(
+      key: 'general',
+      current: general,
+      loadingState: NewsGetGeneralLoadingState(),
+      successState: NewsGetGeneralSuccessState(),
+      errorState: (error) => NewsGetGeneralErrorState(error),
+      assign: (articles) => general = articles,
+      forceRefresh: forceRefresh,
+    ));
   }
 
-  List<dynamic> business = [];
-
-  void getBusiness() {
-    emit(NewsGetBusinessLoadingState());
-    if (business.isEmpty) {
-      DioHelper.getData(
-        url: 'v2/top-headlines',
-        query: {
-          'country': 'us',
-          'category': 'business',
-          'apiKey': apiKey,
-        },
-      ).then((value) {
-        business = value.data['articles'];
-        debugPrint(business[0]['title']);
-        emit(NewsGetBusinessSuccessState());
-      }).catchError((error) {
-        debugPrint(error.toString());
-        emit(NewsGetBusinessErrorState(error.toString()));
-      });
-    } else {
-      emit(NewsGetBusinessSuccessState());
-    }
+  void getSports({bool forceRefresh = false}) {
+    unawaited(_fetchCategory(
+      key: 'sports',
+      current: sports,
+      loadingState: NewsGetSportsLoadingState(),
+      successState: NewsGetSportsSuccessState(),
+      errorState: (error) => NewsGetSportsErrorState(error),
+      assign: (articles) => sports = articles,
+      forceRefresh: forceRefresh,
+    ));
   }
 
-  List<dynamic> science = [];
-
-  void getScience() {
-    emit(NewsGetScienceLoadingState());
-    if (science.isEmpty) {
-      DioHelper.getData(
-        url: 'v2/top-headlines',
-        query: {
-          'country': 'us',
-          'category': 'science',
-          'apiKey': apiKey,
-        },
-      ).then((value) {
-        science = value.data['articles'];
-        debugPrint(science[0]['title']);
-        emit(NewsGetScienceSuccessState());
-      }).catchError((error) {
-        debugPrint(error.toString());
-        emit(NewsGetScienceErrorState(error.toString()));
-      });
-    } else {
-      emit(NewsGetScienceSuccessState());
-    }
+  void getBusiness({bool forceRefresh = false}) {
+    unawaited(_fetchCategory(
+      key: 'business',
+      current: business,
+      loadingState: NewsGetBusinessLoadingState(),
+      successState: NewsGetBusinessSuccessState(),
+      errorState: (error) => NewsGetBusinessErrorState(error),
+      assign: (articles) => business = articles,
+      forceRefresh: forceRefresh,
+    ));
   }
 
-  List<dynamic> technology = [];
-
-  void getTechnology() {
-    emit(NewsGetTechnologyLoadingState());
-    if (technology.isEmpty) {
-      DioHelper.getData(
-        url: 'v2/top-headlines',
-        query: {
-          'country': 'us',
-          'category': 'technology',
-          'apiKey': apiKey,
-        },
-      ).then((value) {
-        technology = value.data['articles'];
-        debugPrint(technology[0]['title']);
-        emit(NewsGetTechnologySuccessState());
-      }).catchError((error) {
-        debugPrint(error.toString());
-        emit(NewsGetTechnologyErrorState(error.toString()));
-      });
-    } else {
-      emit(NewsGetTechnologySuccessState());
-    }
+  void getScience({bool forceRefresh = false}) {
+    unawaited(_fetchCategory(
+      key: 'science',
+      current: science,
+      loadingState: NewsGetScienceLoadingState(),
+      successState: NewsGetScienceSuccessState(),
+      errorState: (error) => NewsGetScienceErrorState(error),
+      assign: (articles) => science = articles,
+      forceRefresh: forceRefresh,
+    ));
   }
 
-  List<dynamic> health = [];
-
-  void getHealth() {
-    emit(NewsGetHealthLoadingState());
-    if (health.isEmpty) {
-      DioHelper.getData(
-        url: 'v2/top-headlines',
-        query: {
-          'country': 'us',
-          'category': 'health',
-          'apiKey': apiKey,
-        },
-      ).then((value) {
-        health = value.data['articles'];
-        debugPrint(health[0]['title']);
-        emit(NewsGetHealthSuccessState());
-      }).catchError((error) {
-        debugPrint(error.toString());
-        emit(NewsGetHealthErrorState(error.toString()));
-      });
-    } else {
-      emit(NewsGetHealthSuccessState());
-    }
+  void getTechnology({bool forceRefresh = false}) {
+    unawaited(_fetchCategory(
+      key: 'technology',
+      current: technology,
+      loadingState: NewsGetTechnologyLoadingState(),
+      successState: NewsGetTechnologySuccessState(),
+      errorState: (error) => NewsGetTechnologyErrorState(error),
+      assign: (articles) => technology = articles,
+      forceRefresh: forceRefresh,
+    ));
   }
 
-  List<dynamic> entertainment = [];
-
-  void getEntertainment() {
-    emit(NewsGetEntertainmentLoadingState());
-    if (entertainment.isEmpty) {
-      DioHelper.getData(
-        url: 'v2/top-headlines',
-        query: {
-          'country': 'us',
-          'category': 'entertainment',
-          'apiKey': apiKey,
-        },
-      ).then((value) {
-        entertainment = value.data['articles'];
-        debugPrint(entertainment[0]['title']);
-        emit(NewsGetEntertainmentSuccessState());
-      }).catchError((error) {
-        debugPrint(error.toString());
-        emit(NewsGetEntertainmentErrorState(error.toString()));
-      });
-    } else {
-      emit(NewsGetEntertainmentSuccessState());
-    }
+  void getHealth({bool forceRefresh = false}) {
+    unawaited(_fetchCategory(
+      key: 'health',
+      current: health,
+      loadingState: NewsGetHealthLoadingState(),
+      successState: NewsGetHealthSuccessState(),
+      errorState: (error) => NewsGetHealthErrorState(error),
+      assign: (articles) => health = articles,
+      forceRefresh: forceRefresh,
+    ));
   }
 
-  List<dynamic> search = [];
+  void getEntertainment({bool forceRefresh = false}) {
+    unawaited(_fetchCategory(
+      key: 'entertainment',
+      current: entertainment,
+      loadingState: NewsGetEntertainmentLoadingState(),
+      successState: NewsGetEntertainmentSuccessState(),
+      errorState: (error) => NewsGetEntertainmentErrorState(error),
+      assign: (articles) => entertainment = articles,
+      forceRefresh: forceRefresh,
+    ));
+  }
 
+  /// Search with a 500 ms debounce: one request after the user stops typing,
+  /// not one per keystroke. An empty query clears the results.
   void getSearch(String value) {
-    emit(NewsGetSearchLoadingState());
-
-    DioHelper.getData(
-      url: 'v2/everything',
-      query: {
-        'q': value,
-        'apiKey': apiKey,
-      },
-    ).then((value) {
-      search = value.data['articles'];
-      debugPrint(search[0]['title']);
-
+    _searchDebounce?.cancel();
+    final query = value.trim();
+    if (query.isEmpty) {
+      search = <Article>[];
+      errors['search'] = null;
       emit(NewsGetSearchSuccessState());
-    }).catchError((error) {
-      debugPrint(error.toString());
-      emit(NewsGetSearchErrorState(error.toString()));
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () async {
+      emit(NewsGetSearchLoadingState());
+      try {
+        search = await _apiClient.search(query);
+        if (isClosed) return;
+        errors['search'] = null;
+        emit(NewsGetSearchSuccessState());
+      } catch (error) {
+        if (isClosed) return;
+        search = <Article>[];
+        errors['search'] = error.toString();
+        emit(NewsGetSearchErrorState(error.toString()));
+      }
     });
+  }
+
+  @override
+  Future<void> close() {
+    _searchDebounce?.cancel();
+    return super.close();
   }
 
   bool isDark = false;

@@ -12,11 +12,14 @@ class HealthScreen extends StatelessWidget {
     return BlocConsumer<NewsCubit, NewsStates>(
       listener: (context, state) {},
       builder: (context, state) {
-        var list = NewsCubit.get(context).health;
+        final cubit = NewsCubit.get(context);
 
         return articleBuilder(
-          list: list,
           context,
+          list: cubit.health,
+          isLoading: state is NewsGetHealthLoadingState,
+          error: cubit.errors['health'],
+          onRetry: () => cubit.getHealth(forceRefresh: true),
         );
       },
     );

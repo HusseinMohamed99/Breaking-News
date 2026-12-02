@@ -1,29 +1,93 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:breaking_news/main.dart';
-import 'package:flutter/material.dart';
+import 'package:breaking_news/shared/models/article.dart';
+import 'package:breaking_news/shared/network/remote/dio_helper.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('Article.fromJson', () {
+    test('parses a full article', () {
+      final article = Article.fromJson(<String, dynamic>{
+        'source': <String, dynamic>{'id': 'bbc-news', 'name': 'BBC News'},
+        'author': 'Jane Doe',
+        'title': 'Breaking: something happened',
+        'description': 'Details here.',
+        'url': 'https://example.com/article',
+        'urlToImage': 'https://example.com/image.jpg',
+        'publishedAt': '2023-07-20T16:57:00Z',
+        'content': 'Full content [+123 chars]',
+      });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      expect(article.source?.id, 'bbc-news');
+      expect(article.source?.name, 'BBC News');
+      expect(article.author, 'Jane Doe');
+      expect(article.title, 'Breaking: something happened');
+      expect(article.description, 'Details here.');
+      expect(article.url, 'https://example.com/article');
+      expect(article.urlToImage, 'https://example.com/image.jpg');
+      expect(article.hasImage, isTrue);
+      expect(article.publishedAt, DateTime.utc(2023, 7, 20, 16, 57));
+      expect(article.content, 'Full content [+123 chars]');
+      expect(article.toJson()['title'], 'Breaking: something happened');
+      expect(article.toJson()['publishedAt'], '2023-07-20T16:57:00.000Z');
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('handles missing and null fields without throwing', () {
+      final article = Article.fromJson(<String, dynamic>{
+        'source': null,
+        'author': null,
+        'title': null,
+        'description': null,
+        'url': null,
+        'urlToImage': null,
+        'publishedAt': null,
+        'content': null,
+      });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+      expect(article.source, isNull);
+      expect(article.author, isNull);
+      expect(article.title, isNull);
+      expect(article.url, isNull);
+      expect(article.urlToImage, isNull);
+      expect(article.publishedAt, isNull);
+      expect(article.content, isNull);
+      expect(article.hasImage, isFalse);
+      expect(article.toJson()['source'], isNull);
+    });
+
+    test('handles a missing source key, an empty image and an invalid date',
+        () {
+      final article = Article.fromJson(<String, dynamic>{
+        'title': 'Only a title',
+        'urlToImage': '',
+        'publishedAt': 'not-a-date',
+      });
+
+      expect(article.title, 'Only a title');
+      expect(article.source, isNull);
+      expect(article.publishedAt, isNull);
+      expect(article.hasImage, isFalse);
+    });
+  });
+
+  group('NewsApiClient', () {
+    test(
+        'throws a StateError naming --dart-define when no key is provided',
+        () async {
+      final client = NewsApiClient();
+
+      await expectLater(
+        client.getTopHeadlines('general'),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('--dart-define=NEWS_API_KEY'),
+          ),
+        ),
+      );
+      await expectLater(
+        client.search('flutter'),
+        throwsA(isA<StateError>()),
+      );
+    });
   });
 }

@@ -12,11 +12,14 @@ class TechnologyScreen extends StatelessWidget {
     return BlocConsumer<NewsCubit, NewsStates>(
       listener: (context, state) {},
       builder: (context, state) {
-        var list = NewsCubit.get(context).technology;
+        final cubit = NewsCubit.get(context);
 
         return articleBuilder(
-          list: list,
           context,
+          list: cubit.technology,
+          isLoading: state is NewsGetTechnologyLoadingState,
+          error: cubit.errors['technology'],
+          onRetry: () => cubit.getTechnology(forceRefresh: true),
         );
       },
     );

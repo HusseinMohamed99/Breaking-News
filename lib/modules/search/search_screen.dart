@@ -15,7 +15,7 @@ class SearchScreen extends StatelessWidget {
     return BlocConsumer<NewsCubit, NewsStates>(
       listener: (context, state) {},
       builder: (context, state) {
-        var list = NewsCubit.get(context).search;
+        final cubit = NewsCubit.get(context);
         return Scaffold(
           appBar: AppBar(),
           body: Column(
@@ -26,7 +26,7 @@ class SearchScreen extends StatelessWidget {
                   controller: searchController,
                   keyboardType: TextInputType.text,
                   onChanged: (value) {
-                    NewsCubit.get(context).getSearch(value);
+                    cubit.getSearch(value);
                   },
                   validator: (value) {
                     if (value!.isEmpty) {
@@ -54,9 +54,12 @@ class SearchScreen extends StatelessWidget {
               ),
               Expanded(
                 child: articleBuilder(
-                  list: list,
                   context,
+                  list: cubit.search,
                   isSearch: true,
+                  isLoading: state is NewsGetSearchLoadingState,
+                  error: cubit.errors['search'],
+                  onRetry: () => cubit.getSearch(searchController.text),
                 ),
               ),
             ],

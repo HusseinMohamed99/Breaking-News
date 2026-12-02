@@ -12,11 +12,14 @@ class EntertainmentScreen extends StatelessWidget {
     return BlocConsumer<NewsCubit, NewsStates>(
       listener: (context, state) {},
       builder: (context, state) {
-        var list = NewsCubit.get(context).entertainment;
+        final cubit = NewsCubit.get(context);
 
         return articleBuilder(
-          list: list,
           context,
+          list: cubit.entertainment,
+          isLoading: state is NewsGetEntertainmentLoadingState,
+          error: cubit.errors['entertainment'],
+          onRetry: () => cubit.getEntertainment(forceRefresh: true),
         );
       },
     );

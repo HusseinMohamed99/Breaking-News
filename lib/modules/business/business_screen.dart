@@ -12,11 +12,14 @@ class BusinessScreen extends StatelessWidget {
     return BlocConsumer<NewsCubit, NewsStates>(
       listener: (context, state) {},
       builder: (context, state) {
-        var list = NewsCubit.get(context).business;
+        final cubit = NewsCubit.get(context);
 
         return articleBuilder(
-          list: list,
           context,
+          list: cubit.business,
+          isLoading: state is NewsGetBusinessLoadingState,
+          error: cubit.errors['business'],
+          onRetry: () => cubit.getBusiness(forceRefresh: true),
         );
       },
     );

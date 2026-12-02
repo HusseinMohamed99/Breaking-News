@@ -12,11 +12,14 @@ class GeneralScreen extends StatelessWidget {
     return BlocConsumer<NewsCubit, NewsStates>(
       listener: (context, state) {},
       builder: (context, state) {
-        var list = NewsCubit.get(context).general;
+        final cubit = NewsCubit.get(context);
 
         return articleBuilder(
-          list: list,
           context,
+          list: cubit.general,
+          isLoading: state is NewsGetGeneralLoadingState,
+          error: cubit.errors['general'],
+          onRetry: () => cubit.getGeneral(forceRefresh: true),
         );
       },
     );
