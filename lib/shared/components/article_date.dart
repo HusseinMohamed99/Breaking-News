@@ -59,3 +59,31 @@ TextDirection detectArticleTextDirection(String? text) {
   if (_latinChars.hasMatch(value)) return TextDirection.ltr;
   return TextDirection.rtl;
 }
+
+/// Estimates reading time in Arabic from combined article text (~200 wpm).
+String formatArabicReadTime({
+  String? title,
+  String? description,
+  String? content,
+}) {
+  final combined = [title, description, content]
+      .whereType<String>()
+      .map((s) => s.trim())
+      .where((s) => s.isNotEmpty)
+      .join(' ');
+  final words =
+      combined.isEmpty ? 0 : combined.split(RegExp(r'\s+')).length;
+  final minutes = (words / 200).ceil().clamp(1, 60);
+  if (minutes == 1) return 'وقت القراءة: دقيقة واحدة';
+  if (minutes == 2) return 'وقت القراءة: دقيقتان';
+  if (minutes <= 10) return 'وقت القراءة: $minutes دقائق';
+  return 'وقت القراءة: $minutes دقيقة';
+}
+
+/// Strips NewsAPI's `[+N chars]` truncation marker from article body text.
+String cleanArticleContent(String? content) {
+  if (content == null) return '';
+  return content
+      .replaceAll(RegExp(r'\s*\[\+\d+\s*chars\]\s*$'), '')
+      .trim();
+}

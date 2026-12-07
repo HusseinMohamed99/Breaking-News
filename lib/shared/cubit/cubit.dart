@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:breaking_news/modules/business/business_screen.dart';
 import 'package:breaking_news/modules/entertainment/entertainment_screen.dart';
@@ -20,11 +21,15 @@ class NewsCubit extends Cubit<NewsStates> {
   NewsCubit({NewsApiClient? apiClient})
       : _apiClient = apiClient ?? NewsApiClient(),
         recentSearches = CacheHelper.getStringList(key: recentSearchesKey),
+        savedArticles = decodeSavedArticles(
+          CacheHelper.getString(key: savedArticlesKey),
+        ),
         super(NewsInitialState());
 
   static NewsCubit get(BuildContext context) => BlocProvider.of(context);
 
   static const String recentSearchesKey = 'recent_searches';
+  static const String savedArticlesKey = 'saved_articles';
   static const int maxRecentSearches = 5;
 
   final NewsApiClient _apiClient;
@@ -501,6 +506,64 @@ class NewsCubit extends Cubit<NewsStates> {
   Future<void> close() {
     _searchDebounce?.cancel();
     return super.close();
+  }
+
+  // --- Bookmarks (persisted in SharedPreferences as JSON) ---
+
+  List<Article> savedArticles;
+
+  static List<Article> decodeSavedArticles(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return <Article>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <Article>[];
+      return decoded
+          .whereType<Map>()
+          .map((item) => Article.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
+    } catch (_) {
+      return <Article>[];
+    }
+  }
+
+  static String encodeSavedArticles(List<Article> articles) {
+    return jsonEncode(articles.map((a) => a.toJson()).toList());
+  }
+
+  bool isSaved(Article article) {
+    final key = article.bookmarkKey;
+    return savedArticles.any((item) => item.bookmarkKey == key);
+  }
+
+  Future<void> toggleBookmark(Article article) async {
+    final key = article.bookmarkKey;
+    final existingIndex =
+        savedArticles.indexWhere((item) => item.bookmarkKey == key);
+    if (existingIndex >= 0) {
+      savedArticles = List<Article>.from(savedArticles)..removeAt(existingIndex);
+    } else {
+      savedArticles = <Article>[article, ...savedArticles];
+    }
+    await CacheHelper.putString(
+      key: savedArticlesKey,
+      value: encodeSavedArticles(savedArticles),
+    );
+    if (!isClosed) {
+      emit(NewsBookmarksChangedState());
+    }
+  }
+
+  Future<void> removeBookmark(Article article) async {
+    final key = article.bookmarkKey;
+    savedArticles =
+        savedArticles.where((item) => item.bookmarkKey != key).toList();
+    await CacheHelper.putString(
+      key: savedArticlesKey,
+      value: encodeSavedArticles(savedArticles),
+    );
+    if (!isClosed) {
+      emit(NewsBookmarksChangedState());
+    }
   }
 
   bool isDark = false;

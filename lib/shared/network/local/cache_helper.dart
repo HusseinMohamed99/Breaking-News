@@ -64,4 +64,17 @@ class CacheHelper {
     if (!_initialized) return false;
     return sharedPreferences.setStringList(key, value);
   }
+
+  static String? getString({required String key}) {
+    if (!_initialized) return null;
+    return sharedPreferences.getString(key);
+  }
+
+  static Future<bool> putString({
+    required String key,
+    required String value,
+  }) async {
+    if (!_initialized) return false;
+    return sharedPreferences.setString(key, value);
+  }
 }
