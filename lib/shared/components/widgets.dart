@@ -34,6 +34,7 @@ Widget articleBuilder(
   Future<void> Function()? onRefresh,
   bool showCarousel = true,
   String? emptyMessage,
+  String? sectionLabel,
 }) {
   if (error != null) {
     return ErrorState(
@@ -96,7 +97,10 @@ Widget articleBuilder(
                 (BuildContext context, int itemIndex, int pageViewIndex) {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: HeroCard(article: list[itemIndex]),
+                child: HeroCard(
+                  article: list[itemIndex],
+                  sectionLabel: sectionLabel,
+                ),
               );
             },
           ),
@@ -119,7 +123,10 @@ Widget articleBuilder(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         sliver: SliverList.separated(
           itemCount: list.length,
-          itemBuilder: (context, index) => NewsCard(article: list[index]),
+          itemBuilder: (context, index) => NewsCard(
+            article: list[index],
+            sectionLabel: sectionLabel,
+          ),
           separatorBuilder: (context, index) => const SizedBox(height: 12),
         ),
       ),

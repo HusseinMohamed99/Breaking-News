@@ -128,6 +128,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       list: cubit.search,
                       isSearch: true,
                       showCarousel: false,
+                      sectionLabel: 'بحث',
                       isLoading: state is NewsGetSearchLoadingState,
                       error: cubit.errors['search'],
                       onRetry: () =>
