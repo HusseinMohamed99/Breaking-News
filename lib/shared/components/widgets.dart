@@ -22,7 +22,7 @@ Widget articleBuilder(
   if (error != null) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(24.0).r,
+        padding: const EdgeInsets.all(24.0).r,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -63,7 +63,7 @@ Widget articleBuilder(
     }
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(24.0).r,
+        padding: const EdgeInsets.all(24.0).r,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
