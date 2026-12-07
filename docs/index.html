@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>أخبار دلوقتي — Breaking News</title>
+  <meta name="description" content="تطبيق أخبار دلوقتي: أخبار مصر أولاً، والعالم العربي والعالم لحظة بلحظة بواجهة عربية حديثة." />
+  <link rel="icon" type="image/png" href="./assets/dlwaqti-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F7F5F0;
+      --card: #FFFFFF;
+      --surface-muted: #ECE8DC;
+      --ink: #14201B;
+      --muted: #7C8A82;
+      --border: #E8E4D8;
+      --primary: #0B6B4F;
+      --primary-hover: #08543E;
+      --amber: #F2A93B;
+      --breaking: #E5484D;
+      --shadow: 0 10px 30px rgba(20, 32, 27, 0.06);
+      --radius-lg: 24px;
+      --radius-md: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1040px;
+      min-width: 0;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.15rem;
+    }
+
+    .brand-mark .accent {
+      color: var(--primary);
+    }
+
+    .repo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      font-size: 0.875rem;
+      font-weight: 700;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .repo-pill:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    /* App Showcase Hero (Yawmi-inspired store card layout, original Dlwaqti content) */
+    .hero-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 32px;
+      margin-bottom: 24px;
+      min-width: 0;
+    }
+
+    .hero-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .app-icon {
+      width: 108px;
+      height: 108px;
+      border-radius: 26px;
+      box-shadow: 0 12px 24px rgba(11, 107, 79, 0.22);
+      flex-shrink: 0;
+    }
+
+    .hero-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .kicker-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(11, 107, 79, 0.1);
+      color: var(--primary);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--breaking);
+      display: inline-block;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 3.6vw, 2.5rem);
+      font-weight: 900;
+      line-height: 1.25;
+      margin-bottom: 6px;
+    }
+
+    .tagline {
+      font-size: 1.05rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--primary);
+      color: #FFFFFF;
+      padding: 13px 26px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 1rem;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-download:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .hero-meta-strip {
+      margin-top: 26px;
+      padding-top: 20px;
+      border-top: 1.5px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .meta-stat {
+      text-align: center;
+      padding: 6px 8px;
+    }
+
+    .meta-stat + .meta-stat {
+      border-right: 1.5px solid var(--border);
+    }
+
+    .meta-label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .meta-value {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    /* Section cards */
+    .section-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 28px;
+      margin-bottom: 24px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .version-badge {
+      background: rgba(242, 169, 59, 0.16);
+      color: #9A6008;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .whats-new-list {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    .whats-new-list li {
+      position: relative;
+      padding-right: 22px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .whats-new-list li::before {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 11px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    /* Horizontal Screenshot Gallery */
+    .gallery-track {
+      display: flex;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      gap: 18px;
+      overflow-x: auto;
+      padding: 8px 4px 16px;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .gallery-track::-webkit-scrollbar {
+      height: 8px;
+    }
+
+    .gallery-track::-webkit-scrollbar-track {
+      background: var(--surface-muted);
+      border-radius: 999px;
+    }
+
+    .gallery-track::-webkit-scrollbar-thumb {
+      background: var(--primary);
+      border-radius: 999px;
+    }
+
+    .shot-figure {
+      flex: 0 0 220px;
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .phone-frame {
+      width: 220px;
+      background: #14201B;
+      padding: 10px;
+      border-radius: 34px;
+      border: 2px solid #263830;
+      box-shadow: 0 14px 28px rgba(20, 32, 27, 0.16);
+    }
+
+    .phone-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 24px;
+    }
+
+    .shot-caption {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    /* Features Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .feature-box {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+    }
+
+    .feature-box h3 {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--primary);
+    }
+
+    .feature-box p {
+      font-size: 0.9rem;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    /* Data Table */
+    .data-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 24px;
+    }
+
+    .data-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .data-key {
+      font-size: 0.92rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .data-val {
+      font-size: 0.92rem;
+      color: var(--ink);
+      font-weight: 800;
+      text-align: left;
+    }
+
+    /* Transparency */
+    .clarity-box {
+      background: rgba(242, 169, 59, 0.08);
+      border: 1.5px dashed var(--amber);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .clarity-box ul {
+      padding-right: 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding-top: 12px;
+    }
+
+    footer a {
+      color: var(--primary);
+      font-weight: 800;
+      text-decoration: underline;
+    }
+
+    @media (max-width: 760px) {
+      .container {
+        padding: 18px 14px 48px;
+      }
+
+      .hero-card,
+      .section-card {
+        padding: 20px 16px;
+      }
+
+      .hero-main {
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .app-icon {
+        width: 84px;
+        height: 84px;
+        border-radius: 22px;
+      }
+
+      .btn-download {
+        width: 100%;
+      }
+
+      .hero-meta-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .meta-stat:nth-child(3) {
+        border-right: none;
+      }
+
+      .features-grid,
+      .data-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .shot-figure {
+        flex: 0 0 186px;
+      }
+
+      .phone-frame {
+        width: 186px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="topbar" aria-label="التنقل العلوي">
+      <div class="brand-mark">
+        <span>أخبار <span class="accent">دلوقتي</span></span>
+      </div>
+      <a class="repo-pill" href="https://github.com/HusseinMohamed99/Breaking-News" target="_blank" rel="noopener noreferrer">
+        مستودع GitHub
+      </a>
+    </nav>
+
+    <header class="hero-card">
+      <div class="hero-main">
+        <img class="app-icon" src="./assets/dlwaqti-icon.png" alt="أيقونة تطبيق أخبار دلوقتي" width="108" height="108" />
+        <div class="hero-info">
+          <div class="kicker-row">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>تطبيق أخبار عربي لنظام أندرويد وiOS</span>
+          </div>
+          <h1>أخبار دلوقتي</h1>
+          <p class="tagline">أخبار مصر أولاً، ثم العالم العربي والعالم — لحظة بلحظة بهوية عربية حديثة.</p>
+          <div class="cta-row">
+            <a class="btn-download" href="#" aria-disabled="true">
+              <span>تحميل التطبيق (APK للأندرويد)</span>
+            </a>
+            <span class="btn-note">سيتم ربط رابط التحميل المباشر من GitHub Releases فور اعتماد الإصدار 2.1.0 — التطبيق غير منشور على المتاجر الرسمية.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-meta-strip">
+        <div class="meta-stat">
+          <span class="meta-label">التقييمات</span>
+          <span class="meta-value">لا توجد تقييمات بعد</span>
+        </div>
+        <div class="meta-stat">
+          <span class="meta-label">حجم APK</span>
+          <span class="meta-value">59.5 ميجابايت</span>
+        </div>
+        <div class="meta-stat">
+          <span class="meta-label">الإصدار</span>
+          <span class="meta-value">2.1.0</span>
+        </div>
+        <div class="meta-stat">
+          <span class="meta-label">الإعلانات والمشتريات</span>
+          <span class="meta-value">مجاني بلا إعلانات</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="section-card" aria-labelledby="whats-new-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="whats-new-heading">ما الجديد في هذا الإصدار</h2>
+        <span class="version-badge">الإصدار 2.1.0</span>
+      </div>
+      <ul class="whats-new-list">
+        <li>اعتماد أيقونة «عاجل» الجديدة بهوية دلوقتي (الأخضر الزمردي ونبضة العنبر) لأندرويد التكيّفي وiOS.</li>
+        <li>تفعيل فحص بوابات Firebase Remote Config عند التشغيل لشاشات الصيانة والتحديث الإجباري قبل الشاشة الرئيسية.</li>
+        <li>إضافة مراقبة الأخطاء الاختيارية عبر Sentry عند تمرير DSN وقت البناء.</li>
+        <li>التحقق من ملف APK النهائي على محاكي Pixel 10 Pro بدون أعطال، وإعداد Fastlane وGitHub Actions CI.</li>
+      </ul>
+    </section>
+
+    <section class="section-card" aria-labelledby="gallery-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="gallery-heading">معرض الشاشات</h2>
+        <span class="btn-note">اسحب أفقياً لاستعراض الشاشات الحقيقية</span>
+      </div>
+      <div class="gallery-track">
+        <figure class="shot-figure">
+          <div class="phone-frame">
+            <img src="./screenshots/01-home-light.png" alt="شاشة الرئيسية الفاتحة لأخبار مصر" loading="lazy" />
+          </div>
+          <figcaption class="shot-caption">الرئيسية — أخبار مصر (فاتح)</figcaption>
+        </figure>
+        <figure class="shot-figure">
+          <div class="phone-frame">
+            <img src="./screenshots/02-home-dark.png" alt="شاشة الرئيسية الداكنة لأخبار مصر" loading="lazy" />
+          </div>
+          <figcaption class="shot-caption">الرئيسية — أخبار مصر (داكن)</figcaption>
+        </figure>
+        <figure class="shot-figure">
+          <div class="phone-frame">
+            <img src="./screenshots/03-arab-world.png" alt="قسم العالم العربي والمصادر العربية" loading="lazy" />
+          </div>
+          <figcaption class="shot-caption">قسم العالم العربي</figcaption>
+        </figure>
+        <figure class="shot-figure">
+          <div class="phone-frame">
+            <img src="./screenshots/04-world.png" alt="قسم أخبار العالم بالإنجليزية" loading="lazy" />
+          </div>
+          <figcaption class="shot-caption">قسم العالم (بالإنجليزية)</figcaption>
+        </figure>
+        <figure class="shot-figure">
+          <div class="phone-frame">
+            <img src="./screenshots/05-article-arabic.png" alt="شاشة قراءة المقال داخل التطبيق" loading="lazy" />
+          </div>
+          <figcaption class="shot-caption">تفاصيل المقال والخلاصة</figcaption>
+        </figure>
+        <figure class="shot-figure">
+          <div class="phone-frame">
+            <img src="./screenshots/06-search.png" alt="شاشة البحث عن الأخبار باللغة العربية" loading="lazy" />
+          </div>
+          <figcaption class="shot-caption">البحث الفوري في الأخبار</figcaption>
+        </figure>
+        <figure class="shot-figure">
+          <div class="phone-frame">
+            <img src="./screenshots/07-saved.png" alt="شاشة المقالات المحفوظة" loading="lazy" />
+          </div>
+          <figcaption class="shot-caption">المقالات المحفوظة محلياً</figcaption>
+        </figure>
+        <figure class="shot-figure">
+          <div class="phone-frame">
+            <img src="./screenshots/08-onboarding.png" alt="شاشة الترحيب الأولى في التطبيق" loading="lazy" />
+          </div>
+          <figcaption class="shot-caption">شاشة الترحيب الأولى</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section-card" aria-labelledby="about-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="about-heading">عن التطبيق والمميزات</h2>
+      </div>
+      <div class="features-grid">
+        <article class="feature-box">
+          <h3>أخبار مصر أولاً</h3>
+          <p>تبدأ الشاشة الرئيسية بأخبار مصر مع تصنيفات عربية فورية تشمل الرياضة والاقتصاد والعلوم والتكنولوجيا والصحة والترفيه.</p>
+        </article>
+        <article class="feature-box">
+          <h3>العالم العربي والعالم</h3>
+          <p>انتقل بلمسة واحدة بين المصادر العربية الإقليمية وأهم العناوين العالمية بالإنجليزية مع تصفية حسب المصدر.</p>
+        </article>
+        <article class="feature-box">
+          <h3>قراءة ذكية الاتجاه</h3>
+          <p>يضبط التطبيق اتجاه النص تلقائياً (RTL للعربية وLTR للإنجليزية) داخل المقال مع خلاصة سريعة ووقت القراءة.</p>
+        </article>
+        <article class="feature-box">
+          <h3>بحث متعدد اللغات</h3>
+          <p>ابحث بالكلمات المفتاحية مع تبديل بين العربية وكل اللغات والاحتفاظ بآخر 5 عمليات بحث محلياً.</p>
+        </article>
+        <article class="feature-box">
+          <h3>حفظ ومشاركة</h3>
+          <p>احفظ المقالات المهمة لقراءتها لاحقاً على جهازك دون حساب، أو شاركها مباشرة مع من تحب.</p>
+        </article>
+        <article class="feature-box">
+          <h3>مظهر مريح للقراءة</h3>
+          <p>تصميم «دلوقتي» بالوضعين الفاتح والداكن مع خط Cairo المضمّن لتجربة قراءة واضحة ليلاً ونهاراً.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section-card" aria-labelledby="data-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="data-heading">بيانات التطبيق</h2>
+      </div>
+      <div class="data-grid">
+        <div class="data-row">
+          <span class="data-key">الإصدار</span>
+          <span class="data-val">2.1.0 (3)</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">حجم ملف APK المقاس</span>
+          <span class="data-val">59.5 ميجابايت</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">تاريخ التحديث</span>
+          <span class="data-val">2026-12-07</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">الحد الأدنى لأندرويد</span>
+          <span class="data-val">Android 7.0 (API 24)</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">الحد الأدنى لـ iOS</span>
+          <span class="data-val">iOS 15.0</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">التحميلات</span>
+          <span class="data-val">لا توجد تحميلات بعد</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">المشتريات داخل التطبيق</span>
+          <span class="data-val">لا يوجد</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">الإعلانات</span>
+          <span class="data-val">لا يوجد</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card" aria-labelledby="clarity-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="clarity-heading">بكل وضوح</h2>
+      </div>
+      <div class="clarity-box">
+        <ul>
+          <li>مصدر البيانات هو NewsAPI؛ ونظراً لأن واجهة <code>top-headlines</code> لـ <code>country=eg</code> لا تُعيد مقالات في NewsAPI، يجلب قسم «مصر» الأخبار عبر البحث بالكلمات المفتاحية العربية.</li>
+          <li>قسم «العالم» يعرض أخباراً باللغة الإنجليزية عبر مصادر <code>bbc-news</code> و<code>associated-press</code> مع دعم القراءة من اليسار إلى اليمين.</li>
+          <li>مفتاح NewsAPI مضمّن في ملف APK العام لغرض العرض التجريبي والمحفظة الشخصية (extractable) وقابل للإلغاء أو الاستبدال في أي وقت.</li>
+          <li>التطبيق غير منشور على Google Play أو App Store، ولا يجمع بيانات شخصية للمستخدمين؛ وتُفعَّل تقارير Sentry فقط عند تمرير DSN وقت البناء.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        للدعم أو الإبلاغ عن أي مشكلة، تواصل معنا عبر
+        <a href="https://github.com/HusseinMohamed99/Breaking-News/issues" target="_blank" rel="noopener noreferrer">صفحة المشكلات على GitHub</a>.
+      </p>
+    </footer>
+  </div>
+</body>
+</html>
