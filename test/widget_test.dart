@@ -1,4 +1,5 @@
 import 'package:breaking_news/layout/news_app/news_layout.dart';
+import 'package:breaking_news/modules/article/article_detail_screen.dart';
 import 'package:breaking_news/modules/onboarding/onboarding_screen.dart';
 import 'package:breaking_news/modules/saved/saved_screen.dart';
 import 'package:breaking_news/modules/search/search_screen.dart';
@@ -544,6 +545,219 @@ void main() {
       await tester.tap(find.text('العالم'));
       await tester.pumpAndSettle();
       expect(find.text('World breaking headline'), findsWidgets);
+    });
+  });
+
+  group('Article detail, bookmarks persistence, and share', () {
+    test('Bookmarks persist as JSON in SharedPreferences and round-trip cleanly',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      await CacheHelper.init();
+
+      final cubit1 = NewsCubit(apiClient: _FakeNewsApiClient());
+      final article = Article(
+        source: const Source(id: 'ahram', name: 'الأهرام'),
+        author: 'محرر الأخبار',
+        title: 'خبر محفوظ للاختبار',
+        description: 'تفاصيل الخبر التجريبي.',
+        url: 'https://example.com/egypt/1',
+        urlToImage: 'https://example.com/image.jpg',
+        publishedAt: DateTime.utc(2026, 12, 7, 10, 30),
+        content: 'محتوى الخبر [+120 chars]',
+      );
+
+      expect(cubit1.isSaved(article), isFalse);
+      await cubit1.toggleBookmark(article);
+      expect(cubit1.isSaved(article), isTrue);
+      expect(
+        CacheHelper.getString(key: NewsCubit.savedArticlesKey),
+        contains('https://example.com/egypt/1'),
+      );
+
+      // Recreate cubit to verify reload from SharedPreferences JSON.
+      final cubit2 = NewsCubit(apiClient: _FakeNewsApiClient());
+      expect(cubit2.savedArticles.length, 1);
+      expect(cubit2.savedArticles.first.title, 'خبر محفوظ للاختبار');
+      expect(cubit2.savedArticles.first.source?.name, 'الأهرام');
+      expect(
+        cubit2.savedArticles.first.publishedAt,
+        DateTime.utc(2026, 12, 7, 10, 30),
+      );
+      expect(cubit2.isSaved(article), isTrue);
+
+      await cubit2.removeBookmark(article);
+      expect(cubit2.savedArticles, isEmpty);
+      expect(cubit2.isSaved(article), isFalse);
+    });
+
+    test('Arabic vs English title direction detection matches U+0600-U+06FF',
+        () {
+      expect(
+        detectArticleTextDirection('القاهرة تستضيف قمة اقتصادية'),
+        TextDirection.rtl,
+      );
+      expect(
+        detectArticleTextDirection('BBC News reports major summit in Cairo'),
+        TextDirection.ltr,
+      );
+      expect(
+        detectArticleTextDirection('2026: Egypt (مصر) economy update'),
+        TextDirection.rtl,
+      );
+    });
+
+    testWidgets(
+        'ArticleDetailScreen renders Arabic RTL and English LTR inside Arabic shell, shares and bookmarks',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await CacheHelper.init();
+      final cubit = NewsCubit(apiClient: _FakeNewsApiClient());
+      String? sharedPayload;
+
+      final arabicArticle = Article(
+        source: const Source(id: 'eg', name: 'الأهرام'),
+        title: 'أخبار مصر: افتتاح مشروع جديد',
+        description: 'وصف تفصيلي للخبر المصري.',
+        content: 'المحتوى الكامل للخبر المصري [+450 chars]',
+        url: 'https://example.com/ar',
+        publishedAt: DateTime.utc(2026, 12, 7, 11, 0),
+      );
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: MaterialApp(
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar')],
+            localizationsDelegates: ArabicLocalizations.delegates,
+            theme: PressTheme.light,
+            home: ArticleDetailScreen(
+              article: arabicArticle,
+              sectionLabel: 'مصر',
+              onShare: (text) async => sharedPayload = text,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('مصر'), findsOneWidget);
+      expect(find.text('قراءة المقال كاملاً'), findsOneWidget);
+      expect(find.text('المحتوى الكامل للخبر المصري'), findsOneWidget);
+      expect(find.textContaining('[+450 chars]'), findsNothing);
+
+      final arHeadlineDir = tester
+          .widget<Directionality>(
+            find.ancestor(
+              of: find.text('أخبار مصر: افتتاح مشروع جديد'),
+              matching: find.byType(Directionality),
+            ).first,
+          )
+          .textDirection;
+      expect(arHeadlineDir, TextDirection.rtl);
+
+      await tester.tap(find.byIcon(Icons.share_outlined));
+      await tester.pump();
+      expect(
+        sharedPayload,
+        'أخبار مصر: افتتاح مشروع جديد\nhttps://example.com/ar',
+      );
+
+      await tester.tap(find.byIcon(Icons.bookmark_border_rounded));
+      await tester.pump();
+      expect(cubit.isSaved(arabicArticle), isTrue);
+
+      final englishArticle = Article(
+        source: const Source(id: 'bbc-news', name: 'BBC News'),
+        title: 'Global markets rally after rate decision',
+        description: 'European and US equities rose sharply today.',
+        url: 'https://example.com/en',
+        publishedAt: DateTime.utc(2026, 12, 7, 11, 0),
+      );
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: MaterialApp(
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar')],
+            localizationsDelegates: ArabicLocalizations.delegates,
+            theme: PressTheme.light,
+            home: ArticleDetailScreen(
+              article: englishArticle,
+              sectionLabel: 'العالم',
+            ),
+          ),
+        ),
+      );
+
+      final enHeadlineDir = tester
+          .widget<Directionality>(
+            find.ancestor(
+              of: find.text('Global markets rally after rate decision'),
+              matching: find.byType(Directionality),
+            ).first,
+          )
+          .textDirection;
+      expect(enHeadlineDir, TextDirection.ltr);
+      expect(find.text('قراءة المقال كاملاً'), findsOneWidget);
+    });
+
+    testWidgets(
+        'Tapping NewsCard opens ArticleDetailScreen and SavedScreen lists/removes bookmarks',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await CacheHelper.init();
+      final cubit = NewsCubit(apiClient: _FakeNewsApiClient())..loadEgyptFeed();
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: MaterialApp(
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar')],
+            localizationsDelegates: ArabicLocalizations.delegates,
+            theme: PressTheme.light,
+            home: const NewsScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Scroll down so SliverList builds NewsCard, then bookmark from NewsCard.
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -350));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(NewsCard).first,
+              matching: find.byIcon(Icons.bookmark_border_rounded),
+            )
+            .first,
+      );
+      await tester.pump();
+      expect(cubit.savedArticles.length, 1);
+
+      // Navigate to Saved tab and open detail on tap.
+      await tester.tap(find.text('المحفوظات'));
+      await tester.pumpAndSettle();
+      expect(find.text('المقالات المحفوظة'), findsOneWidget);
+      expect(find.byType(NewsCard), findsOneWidget);
+
+      await tester.tap(find.byType(NewsCard).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(ArticleDetailScreen), findsOneWidget);
+
+      // Unbookmark from detail screen, pop back to SavedScreen empty state.
+      await tester.tap(find.byIcon(Icons.bookmark_rounded));
+      await tester.pump();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'لا توجد مقالات محفوظة بعد.\nستظهر هنا الأخبار التي تحفظها لقراءتها لاحقاً.',
+        ),
+        findsOneWidget,
+      );
     });
   });
 }
