@@ -1,4 +1,4 @@
-package com.example.news
+package com.hsmsoftware.breakingnews
 
 import io.flutter.embedding.android.FlutterActivity
 
