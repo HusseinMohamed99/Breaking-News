@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "867672174613",
+    "project_id": "dlwaqti-news",
+    "storage_bucket": "dlwaqti-news.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:867672174613:android:9dd33e0c7c09b767ed9e1c",
+        "android_client_info": {
+          "package_name": "com.hsmsoftware.breakingnews"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAKQyGLFtO9ASkCx8UvtELYP2M1vdFWCac"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
