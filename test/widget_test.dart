@@ -11,8 +11,8 @@ import 'package:breaking_news/shared/models/source_info.dart';
 import 'package:breaking_news/shared/network/local/cache_helper.dart';
 import 'package:breaking_news/shared/network/remote/dio_helper.dart';
 import 'package:breaking_news/shared/network/remote/news_queries.dart';
-import 'package:breaking_news/shared/styles/press_colors.dart';
-import 'package:breaking_news/shared/styles/press_theme.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_colors.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_theme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -86,8 +86,7 @@ void main() {
   });
 
   group('NewsApiClient', () {
-    test(
-        'throws a StateError naming --dart-define when no key is provided',
+    test('throws a StateError naming --dart-define when no key is provided',
         () async {
       final client = NewsApiClient();
 
@@ -108,11 +107,11 @@ void main() {
     });
   });
 
-  group('Press design system & Arabic RTL components', () {
+  group('Dlwaqti design system & Arabic RTL components', () {
     Widget wrapRtl(Widget child, {ThemeData? theme}) {
       return MaterialApp(
         locale: const Locale('ar'),
-        theme: theme ?? PressTheme.light,
+        theme: theme ?? DlwaqtiTheme.light,
         home: Directionality(
           textDirection: TextDirection.rtl,
           child: Scaffold(body: child),
@@ -120,18 +119,47 @@ void main() {
       );
     }
 
-    test('PressTheme light and dark use distinct Press color tokens', () {
-      expect(PressTheme.light.brightness, Brightness.light);
-      expect(PressTheme.light.scaffoldBackgroundColor, const Color(0xFFFAF8F3));
-      expect(PressTheme.light.colorScheme.onSurface, const Color(0xFF16130E));
-      expect(PressTheme.light.colorScheme.primary, const Color(0xFFC8102E));
+    test('DlwaqtiTheme light and dark use exact Dlwaqti color tokens', () {
+      expect(DlwaqtiTheme.light.brightness, Brightness.light);
+      expect(
+        DlwaqtiTheme.light.scaffoldBackgroundColor,
+        const Color(0xFFF7F5F0),
+      );
+      expect(DlwaqtiTheme.light.cardColor, const Color(0xFFFFFFFF));
+      expect(
+        DlwaqtiTheme.light.colorScheme.onSurface,
+        const Color(0xFF14201B),
+      );
+      expect(
+        DlwaqtiTheme.light.colorScheme.primary,
+        const Color(0xFF0B6B4F),
+      );
 
-      expect(PressTheme.dark.brightness, Brightness.dark);
-      expect(PressTheme.dark.scaffoldBackgroundColor, const Color(0xFF101014));
-      expect(PressTheme.dark.colorScheme.surface, const Color(0xFF1A1A20));
-      expect(PressTheme.dark.colorScheme.onSurface, const Color(0xFFF2EFE9));
-      expect(PressTheme.dark.colorScheme.primary, const Color(0xFFE5484D));
-      expect(PressColors.light.background, isNot(PressColors.dark.background));
+      expect(DlwaqtiTheme.dark.brightness, Brightness.dark);
+      expect(
+        DlwaqtiTheme.dark.scaffoldBackgroundColor,
+        const Color(0xFF0C1210),
+      );
+      expect(DlwaqtiTheme.dark.cardColor, const Color(0xFF16201C));
+      expect(
+        DlwaqtiTheme.dark.colorScheme.onSurface,
+        const Color(0xFFEDF3EF),
+      );
+      expect(
+        DlwaqtiTheme.dark.colorScheme.primary,
+        const Color(0xFF2FBF8F),
+      );
+      expect(DlwaqtiColors.amber, const Color(0xFFF2A93B));
+      expect(DlwaqtiColors.breakingRed, const Color(0xFFE5484D));
+      expect(
+        DlwaqtiColors.light.background,
+        isNot(DlwaqtiColors.dark.background),
+      );
+    });
+
+    test('arabicGreeting returns morning before noon and evening after', () {
+      expect(arabicGreeting(DateTime(2026, 12, 7, 9, 30)), 'صباح الخير');
+      expect(arabicGreeting(DateTime(2026, 12, 7, 15, 0)), 'مساء الخير');
     });
 
     test('formatArabicTimeAgo formats relative Arabic timestamps', () {
@@ -176,7 +204,8 @@ void main() {
       expect(find.byType(CachedNetworkImage), findsNothing);
     });
 
-    testWidgets('ErrorState, EmptyState, CategoryChip, HeroCard, NewsCard render',
+    testWidgets(
+        'ErrorState, EmptyState, StoriesRingsRow, BreakingPulseBar, TopNowRail, HeroCard, NewsCard render',
         (tester) async {
       var retried = false;
       const article = Article(
@@ -184,21 +213,39 @@ void main() {
         title: 'خبر تجريبي لاختبار التصميم العربي',
         urlToImage: '',
       );
+      const railArticles = [
+        Article(
+          source: Source(id: 's1', name: 'الوطن'),
+          title: 'خبر رقم 1',
+        ),
+        Article(
+          source: Source(id: 's2', name: 'المصري اليوم'),
+          title: 'خبر رقم 2',
+        ),
+        Article(
+          source: Source(id: 's3', name: 'اليوم السابع'),
+          title: 'خبر رقم 3',
+        ),
+      ];
 
       await tester.pumpWidget(
         wrapRtl(
           SingleChildScrollView(
             child: Column(
               children: [
-                const SectionHeader(title: 'أبرز الأخبار'),
-                Row(
-                  children: [
-                    CategoryChip(
-                      label: 'عام',
+                const BreakingPulseBar(article: article),
+                StoriesRingsRow(
+                  items: [
+                    StoryRingItem(
+                      id: 'eg',
+                      emoji: '🇪🇬',
+                      label: 'مصر',
                       isSelected: true,
                       onTap: () {},
                     ),
-                    CategoryChip(
+                    StoryRingItem(
+                      id: 'sp',
+                      emoji: '⚽',
                       label: 'رياضة',
                       isSelected: false,
                       onTap: () {},
@@ -206,6 +253,7 @@ void main() {
                   ],
                 ),
                 const HeroCard(article: article),
+                TopNowRail(articles: railArticles, onSeeAll: () {}),
                 const NewsCard(article: article),
                 const EmptyState(),
                 ErrorState(
@@ -218,18 +266,21 @@ void main() {
         ),
       );
 
-      expect(find.text('أبرز الأخبار'), findsOneWidget);
-      expect(find.text('عاجل'), findsOneWidget);
+      expect(find.text('عاجل:'), findsOneWidget);
+      expect(find.text('أهم خبر'), findsOneWidget);
+      expect(find.text('الأبرز الآن 🔥'), findsOneWidget);
+      expect(find.text('عرض الكل'), findsOneWidget);
       expect(find.text('لا توجد أخبار حالياً.'), findsOneWidget);
       expect(find.text('حدث خطأ أثناء تحميل الأخبار.'), findsOneWidget);
 
       await tester.ensureVisible(find.text('إعادة المحاولة'));
-      await tester.pumpAndSettle();
+      await tester.pump();
       await tester.tap(find.text('إعادة المحاولة'));
       await tester.pump();
       expect(retried, isTrue);
     });
-    testWidgets('ArabicLocalizations sets RTL and provides MaterialLocalizations',
+    testWidgets(
+        'ArabicLocalizations sets RTL and provides MaterialLocalizations',
         (tester) async {
       TextDirection? resolvedDirection;
       MaterialLocalizations? materialLoc;
@@ -268,7 +319,7 @@ void main() {
           locale: const Locale('ar'),
           supportedLocales: const [Locale('ar')],
           localizationsDelegates: ArabicLocalizations.delegates,
-          theme: PressTheme.light,
+          theme: DlwaqtiTheme.light,
           home: OnboardingScreen(
             onFinished: () => finished = true,
           ),
@@ -305,7 +356,7 @@ void main() {
           locale: const Locale('ar'),
           supportedLocales: const [Locale('ar')],
           localizationsDelegates: ArabicLocalizations.delegates,
-          theme: PressTheme.light,
+          theme: DlwaqtiTheme.light,
           home: OnboardingScreen(
             onFinished: () => finished = true,
           ),
@@ -318,7 +369,7 @@ void main() {
       expect(CacheHelper.getBoolean(key: onboardingDoneKey), isTrue);
     });
 
-    testWidgets('NewsScreen shows Press masthead and Home/Search/Saved tabs',
+    testWidgets('NewsScreen shows Dlwaqti masthead and Home/Search/Saved tabs',
         (tester) async {
       SharedPreferences.setMockInitialValues({});
       await CacheHelper.init();
@@ -330,18 +381,20 @@ void main() {
             locale: const Locale('ar'),
             supportedLocales: const [Locale('ar')],
             localizationsDelegates: ArabicLocalizations.delegates,
-            theme: PressTheme.light,
+            theme: DlwaqtiTheme.light,
             home: const NewsScreen(),
           ),
         ),
       );
 
-      expect(find.text('أخبار عاجلة'), findsOneWidget);
+      expect(find.text('أخبار دلوقتي'), findsOneWidget);
       expect(find.text('الرئيسية'), findsOneWidget);
-      expect(find.text('بحث'), findsOneWidget);
+      expect(find.text('بحث'), findsWidgets);
       expect(find.text('المحفوظات'), findsOneWidget);
+      // Pulse bar is hidden when current section has no articles yet.
+      expect(find.byType(BreakingPulseBar), findsNothing);
 
-      await tester.tap(find.text('بحث'));
+      await tester.tap(find.text('بحث').last);
       await tester.pump();
       expect(find.text('ابحث عن الأخبار'), findsOneWidget);
 
@@ -446,7 +499,8 @@ void main() {
     });
 
     test('detectArticleTextDirection matches Arabic vs English headlines', () {
-      expect(detectArticleTextDirection('خبر عاجل في القاهرة'), TextDirection.rtl);
+      expect(
+          detectArticleTextDirection('خبر عاجل في القاهرة'), TextDirection.rtl);
       expect(
         detectArticleTextDirection('BBC News: Global summit opens'),
         TextDirection.ltr,
@@ -469,7 +523,7 @@ void main() {
             locale: const Locale('ar'),
             supportedLocales: const [Locale('ar')],
             localizationsDelegates: ArabicLocalizations.delegates,
-            theme: PressTheme.light,
+            theme: DlwaqtiTheme.light,
             home: const SearchScreen(),
           ),
         ),
@@ -520,36 +574,42 @@ void main() {
             locale: const Locale('ar'),
             supportedLocales: const [Locale('ar')],
             localizationsDelegates: ArabicLocalizations.delegates,
-            theme: PressTheme.light,
+            theme: DlwaqtiTheme.light,
             home: const NewsScreen(),
           ),
         ),
       );
       await tester.pump();
 
+      expect(find.byType(StoriesRingsRow), findsOneWidget);
+      expect(find.byType(BreakingPulseBar), findsOneWidget);
       expect(find.text('مصر'), findsOneWidget);
       expect(find.text('العالم العربي'), findsOneWidget);
       expect(find.text('العالم'), findsOneWidget);
       expect(find.text('خبر مصري'), findsWidgets);
 
       await tester.tap(find.text('العالم العربي'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('Argaam'), findsOneWidget);
       expect(find.text('خبر عربي'), findsWidgets);
 
       await tester.tap(find.text('Argaam'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
       expect(fakeClient.lastSourceFilter, ['argaam']);
       expect(find.text('خبر من أرقام'), findsWidgets);
 
       await tester.tap(find.text('العالم'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('World breaking headline'), findsWidgets);
     });
   });
 
   group('Article detail, bookmarks persistence, and share', () {
-    test('Bookmarks persist as JSON in SharedPreferences and round-trip cleanly',
+    test(
+        'Bookmarks persist as JSON in SharedPreferences and round-trip cleanly',
         () async {
       SharedPreferences.setMockInitialValues({});
       await CacheHelper.init();
@@ -630,7 +690,7 @@ void main() {
             locale: const Locale('ar'),
             supportedLocales: const [Locale('ar')],
             localizationsDelegates: ArabicLocalizations.delegates,
-            theme: PressTheme.light,
+            theme: DlwaqtiTheme.light,
             home: ArticleDetailScreen(
               article: arabicArticle,
               sectionLabel: 'مصر',
@@ -641,35 +701,43 @@ void main() {
       );
 
       expect(find.text('مصر'), findsOneWidget);
+      expect(find.text('الخلاصة في سطرين'), findsOneWidget);
+      expect(find.text('وصف تفصيلي للخبر المصري.'), findsOneWidget);
       expect(find.text('قراءة المقال كاملاً'), findsOneWidget);
       expect(find.text('المحتوى الكامل للخبر المصري'), findsOneWidget);
       expect(find.textContaining('[+450 chars]'), findsNothing);
 
       final arHeadlineDir = tester
           .widget<Directionality>(
-            find.ancestor(
-              of: find.text('أخبار مصر: افتتاح مشروع جديد'),
-              matching: find.byType(Directionality),
-            ).first,
+            find
+                .ancestor(
+                  of: find.text('أخبار مصر: افتتاح مشروع جديد'),
+                  matching: find.byType(Directionality),
+                )
+                .first,
           )
           .textDirection;
       expect(arHeadlineDir, TextDirection.rtl);
 
-      await tester.tap(find.byIcon(Icons.share_outlined));
+      await tester.ensureVisible(find.text('مشاركة'));
+      await tester.pump();
+      await tester.tap(find.text('مشاركة'));
       await tester.pump();
       expect(
         sharedPayload,
         'أخبار مصر: افتتاح مشروع جديد\nhttps://example.com/ar',
       );
 
-      await tester.tap(find.byIcon(Icons.bookmark_border_rounded));
+      await tester.ensureVisible(find.text('حفظ'));
+      await tester.pump();
+      await tester.tap(find.text('حفظ'));
       await tester.pump();
       expect(cubit.isSaved(arabicArticle), isTrue);
 
       final englishArticle = Article(
         source: const Source(id: 'bbc-news', name: 'BBC News'),
         title: 'Global markets rally after rate decision',
-        description: 'European and US equities rose sharply today.',
+        description: '',
         url: 'https://example.com/en',
         publishedAt: DateTime.utc(2026, 12, 7, 11, 0),
       );
@@ -681,7 +749,7 @@ void main() {
             locale: const Locale('ar'),
             supportedLocales: const [Locale('ar')],
             localizationsDelegates: ArabicLocalizations.delegates,
-            theme: PressTheme.light,
+            theme: DlwaqtiTheme.light,
             home: ArticleDetailScreen(
               article: englishArticle,
               sectionLabel: 'العالم',
@@ -692,13 +760,17 @@ void main() {
 
       final enHeadlineDir = tester
           .widget<Directionality>(
-            find.ancestor(
-              of: find.text('Global markets rally after rate decision'),
-              matching: find.byType(Directionality),
-            ).first,
+            find
+                .ancestor(
+                  of: find.text('Global markets rally after rate decision'),
+                  matching: find.byType(Directionality),
+                )
+                .first,
           )
           .textDirection;
       expect(enHeadlineDir, TextDirection.ltr);
+      // Summary box is hidden when description is empty.
+      expect(find.text('الخلاصة في سطرين'), findsNothing);
       expect(find.text('قراءة المقال كاملاً'), findsOneWidget);
     });
 
@@ -716,7 +788,7 @@ void main() {
             locale: const Locale('ar'),
             supportedLocales: const [Locale('ar')],
             localizationsDelegates: ArabicLocalizations.delegates,
-            theme: PressTheme.light,
+            theme: DlwaqtiTheme.light,
             home: const NewsScreen(),
           ),
         ),
@@ -724,8 +796,8 @@ void main() {
       await tester.pump();
 
       // Scroll down so SliverList builds NewsCard, then bookmark from NewsCard.
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -350));
-      await tester.pumpAndSettle();
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -550));
+      await tester.pump();
       await tester.tap(
         find
             .descendant(
@@ -739,7 +811,8 @@ void main() {
 
       // Navigate to Saved tab and open detail on tap.
       await tester.tap(find.text('المحفوظات'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('المقالات المحفوظة'), findsOneWidget);
       expect(find.byType(NewsCard), findsOneWidget);
 
@@ -748,9 +821,12 @@ void main() {
       expect(find.byType(ArticleDetailScreen), findsOneWidget);
 
       // Unbookmark from detail screen, pop back to SavedScreen empty state.
-      await tester.tap(find.byIcon(Icons.bookmark_rounded));
+      await tester.ensureVisible(find.text('محفوظ'));
       await tester.pump();
-      await tester.pageBack();
+      await tester.tap(find.text('محفوظ'));
+      await tester.pump();
+      await tester.ensureVisible(find.byIcon(Icons.arrow_back_ios_new_rounded));
+      await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
       await tester.pumpAndSettle();
       expect(
         find.text(

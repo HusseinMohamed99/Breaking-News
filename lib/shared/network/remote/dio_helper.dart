@@ -101,7 +101,8 @@ class NewsApiClient {
     List<String> sourceIds,
   ) async {
     _requireApiKey();
-    final joined = sourceIds.map((id) => id.trim()).where((id) => id.isNotEmpty).join(',');
+    final joined =
+        sourceIds.map((id) => id.trim()).where((id) => id.isNotEmpty).join(',');
     if (joined.isEmpty) return <Article>[];
     final response = await _dio.get<dynamic>(
       'v2/top-headlines',

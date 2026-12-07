@@ -1,10 +1,10 @@
 import 'package:breaking_news/shared/components/article_image.dart';
-import 'package:breaking_news/shared/styles/press_colors.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
-/// Network image with a Press-themed shimmer placeholder and neutral fallback.
+/// Network image with a Dlwaqti-themed shimmer placeholder and fallback.
 class ImageWithShimmer extends StatelessWidget {
   const ImageWithShimmer({
     super.key,
@@ -21,7 +21,7 @@ class ImageWithShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = PressColors.of(context);
+    final palette = DlwaqtiColors.of(context);
     return CachedNetworkImage(
       imageUrl: imageUrl,
       height: height,
@@ -29,7 +29,7 @@ class ImageWithShimmer extends StatelessWidget {
       fit: boxFit ?? BoxFit.cover,
       placeholder: (_, __) => Shimmer.fromColors(
         baseColor: palette.surfaceMuted,
-        highlightColor: palette.surface,
+        highlightColor: palette.card,
         child: Container(
           width: width,
           height: height,

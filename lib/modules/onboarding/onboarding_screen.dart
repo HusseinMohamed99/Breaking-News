@@ -1,7 +1,7 @@
 import 'package:breaking_news/layout/news_app/news_layout.dart';
 import 'package:breaking_news/shared/network/local/cache_helper.dart';
-import 'package:breaking_news/shared/styles/press_colors.dart';
-import 'package:breaking_news/shared/styles/press_text_styles.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_colors.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_text_styles.dart';
 import 'package:flutter/material.dart';
 
 /// SharedPreferences key tracking whether the user finished onboarding.
@@ -21,7 +21,7 @@ class _OnboardingPageData {
   final String description;
 }
 
-/// Three-page Arabic RTL onboarding flow shown only on first launch.
+/// Three-page Arabic RTL onboarding flow styled in the Dlwaqti identity.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     super.key,
@@ -92,7 +92,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = PressColors.of(context);
+    final palette = DlwaqtiColors.of(context);
     final isLastPage = _currentPage == _pages.length - 1;
 
     return Scaffold(
@@ -101,44 +101,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: palette.accent,
-                          shape: BoxShape.circle,
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: 'أخبار ',
+                          style: DlwaqtiTextStyles.wordmark(color: palette.ink),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'أخبار عاجلة',
-                        style: PressTextStyles.headline(color: palette.ink),
-                      ),
-                    ],
+                        TextSpan(
+                          text: 'دلوقتي',
+                          style: DlwaqtiTextStyles.wordmark(
+                            color: palette.primary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   TextButton(
                     onPressed: _completeOnboarding,
                     child: Text(
                       'تخطي',
-                      style: PressTextStyles.label(
-                        color: palette.inkSecondary,
-                      ),
+                      style: DlwaqtiTextStyles.boldLabel(color: palette.muted),
                     ),
                   ),
                 ],
               ),
-            ),
-            Container(
-              height: 1,
-              width: double.infinity,
-              color: palette.rule,
             ),
             Expanded(
               child: PageView.builder(
@@ -154,43 +145,48 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   return Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 24,
-                      vertical: 28,
+                      vertical: 24,
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Container(
-                          width: 148,
-                          height: 148,
+                          width: 152,
+                          height: 152,
                           decoration: BoxDecoration(
-                            color: palette.surface,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: palette.rule, width: 1.5),
+                            color: palette.card,
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(
+                              color: palette.border,
+                              width: 1.5,
+                            ),
+                            boxShadow: palette.softShadow,
                           ),
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
                               Positioned(
-                                top: 12,
-                                right: 14,
+                                top: 14,
+                                right: 16,
                                 child: Text(
                                   page.stepLabel,
-                                  style: PressTextStyles.meta(
-                                    color: palette.accent,
+                                  style: DlwaqtiTextStyles.boldLabel(
+                                    color: palette.amber,
                                   ),
                                 ),
                               ),
                               Container(
-                                width: 68,
-                                height: 68,
+                                width: 72,
+                                height: 72,
                                 decoration: BoxDecoration(
-                                  color: palette.accent.withValues(alpha: 0.12),
+                                  color:
+                                      palette.primary.withValues(alpha: 0.12),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
                                   page.icon,
-                                  size: 34,
-                                  color: palette.accent,
+                                  size: 36,
+                                  color: palette.primary,
                                 ),
                               ),
                             ],
@@ -200,26 +196,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Text(
                           page.title,
                           textAlign: TextAlign.center,
-                          style: PressTextStyles.displayHeadline(
+                          style: DlwaqtiTextStyles.articleDetailTitle(
                             color: palette.ink,
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        Container(
-                          width: 44,
-                          height: 3,
-                          decoration: BoxDecoration(
-                            color: palette.accent,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         Text(
                           page.description,
                           textAlign: TextAlign.center,
-                          style: PressTextStyles.body(
-                            color: palette.inkSecondary,
-                          ),
+                          style: DlwaqtiTextStyles.body(color: palette.muted),
                         ),
                       ],
                     ),
@@ -238,11 +223,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       return AnimatedContainer(
                         duration: const Duration(milliseconds: 220),
                         margin: const EdgeInsets.symmetric(horizontal: 4),
-                        width: active ? 24 : 8,
+                        width: active ? 26 : 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: active ? palette.accent : palette.rule,
-                          borderRadius: BorderRadius.circular(4),
+                          color: active ? palette.primary : palette.border,
+                          borderRadius: BorderRadius.circular(999),
                         ),
                       );
                     }),

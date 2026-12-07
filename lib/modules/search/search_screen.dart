@@ -1,8 +1,8 @@
 import 'package:breaking_news/shared/components/widgets.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
-import 'package:breaking_news/shared/styles/press_colors.dart';
-import 'package:breaking_news/shared/styles/press_text_styles.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_colors.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -41,101 +41,111 @@ class _SearchScreenState extends State<SearchScreen> {
       listener: (context, state) {},
       builder: (context, state) {
         final cubit = NewsCubit.get(context);
-        final palette = PressColors.of(context);
+        final palette = DlwaqtiColors.of(context);
         final hasQuery = searchController.text.trim().isNotEmpty;
 
-        final body = Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: TextFormField(
-                controller: searchController,
-                keyboardType: TextInputType.text,
-                textInputAction: TextInputAction.search,
-                style: PressTextStyles.body(color: palette.ink),
-                onChanged: (value) {
-                  setState(() {});
-                  cubit.getSearch(value);
-                },
-                onFieldSubmitted: cubit.runImmediateSearch,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'يرجى إدخال كلمة للبحث';
-                  }
-                  return null;
-                },
-                decoration: InputDecoration(
-                  prefixIcon: Icon(
-                    Icons.search,
-                    color: palette.inkSecondary,
-                    size: 22,
+        final body = SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!widget.showAppBar)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  child: Text(
+                    'بحث',
+                    style: DlwaqtiTextStyles.wordmark(color: palette.ink),
                   ),
-                  suffixIcon: hasQuery
-                      ? IconButton(
-                          tooltip: 'مسح',
-                          onPressed: () {
-                            searchController.clear();
-                            setState(() {});
-                            cubit.getSearch('');
-                          },
-                          icon: Icon(
-                            Icons.close_rounded,
-                            color: palette.inkSecondary,
-                            size: 20,
-                          ),
-                        )
-                      : null,
-                  labelText: 'ابحث عن الأخبار',
-                  labelStyle: PressTextStyles.body(
-                    color: palette.inkSecondary,
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                child: TextFormField(
+                  controller: searchController,
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.search,
+                  style: DlwaqtiTextStyles.body(color: palette.ink),
+                  onChanged: (value) {
+                    setState(() {});
+                    cubit.getSearch(value);
+                  },
+                  onFieldSubmitted: cubit.runImmediateSearch,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'يرجى إدخال كلمة للبحث';
+                    }
+                    return null;
+                  },
+                  decoration: InputDecoration(
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: palette.muted,
+                      size: 22,
+                    ),
+                    suffixIcon: hasQuery
+                        ? IconButton(
+                            tooltip: 'مسح',
+                            onPressed: () {
+                              searchController.clear();
+                              setState(() {});
+                              cubit.getSearch('');
+                            },
+                            icon: Icon(
+                              Icons.close_rounded,
+                              color: palette.muted,
+                              size: 20,
+                            ),
+                          )
+                        : null,
+                    labelText: 'ابحث عن الأخبار',
+                    labelStyle: DlwaqtiTextStyles.body(color: palette.muted),
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: Row(
-                children: [
-                  CategoryChip(
-                    label: 'العربية',
-                    isSelected: cubit.searchArabicOnly,
-                    onTap: () => cubit.setSearchLanguage(
-                      true,
-                      currentQuery: searchController.text,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+                child: Row(
+                  children: [
+                    _DlwaqtiPill(
+                      label: 'العربية',
+                      isSelected: cubit.searchArabicOnly,
+                      onTap: () => cubit.setSearchLanguage(
+                        true,
+                        currentQuery: searchController.text,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  CategoryChip(
-                    label: 'كل اللغات',
-                    isSelected: !cubit.searchArabicOnly,
-                    onTap: () => cubit.setSearchLanguage(
-                      false,
-                      currentQuery: searchController.text,
+                    const SizedBox(width: 8),
+                    _DlwaqtiPill(
+                      label: 'كل اللغات',
+                      isSelected: !cubit.searchArabicOnly,
+                      onTap: () => cubit.setSearchLanguage(
+                        false,
+                        currentQuery: searchController.text,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: !hasQuery
-                  ? _RecentSearchesView(
-                      recentSearches: cubit.recentSearches,
-                      onSelect: (query) => _applyRecentSearch(cubit, query),
-                      onClear: cubit.clearRecentSearches,
-                    )
-                  : articleBuilder(
-                      context,
-                      list: cubit.search,
-                      isSearch: true,
-                      showCarousel: false,
-                      sectionLabel: 'بحث',
-                      isLoading: state is NewsGetSearchLoadingState,
-                      error: cubit.errors['search'],
-                      onRetry: () =>
-                          cubit.runImmediateSearch(searchController.text),
-                    ),
-            ),
-          ],
+              Expanded(
+                child: !hasQuery
+                    ? _RecentSearchesView(
+                        recentSearches: cubit.recentSearches,
+                        onSelect: (query) => _applyRecentSearch(cubit, query),
+                        onClear: cubit.clearRecentSearches,
+                      )
+                    : articleBuilder(
+                        context,
+                        list: cubit.search,
+                        isSearch: true,
+                        showHeroAndRail: false,
+                        sectionLabel: 'بحث',
+                        isLoading: state is NewsGetSearchLoadingState,
+                        error: cubit.errors['search'],
+                        onRetry: () =>
+                            cubit.runImmediateSearch(searchController.text),
+                      ),
+              ),
+            ],
+          ),
         );
 
         if (!widget.showAppBar) {
@@ -146,12 +156,52 @@ class _SearchScreenState extends State<SearchScreen> {
           appBar: AppBar(
             title: Text(
               'بحث',
-              style: PressTextStyles.headline(color: palette.ink),
+              style: DlwaqtiTextStyles.sectionTitle(color: palette.ink),
             ),
           ),
           body: body,
         );
       },
+    );
+  }
+}
+
+class _DlwaqtiPill extends StatelessWidget {
+  const _DlwaqtiPill({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = DlwaqtiColors.of(context);
+
+    return Material(
+      color: isSelected ? palette.primary : palette.card,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: isSelected ? palette.primary : palette.border,
+          width: 1.5,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          child: Text(
+            label,
+            style: DlwaqtiTextStyles.boldLabel(
+              color: isSelected ? palette.onPrimary : palette.ink,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -169,7 +219,7 @@ class _RecentSearchesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = PressColors.of(context);
+    final palette = DlwaqtiColors.of(context);
 
     if (recentSearches.isEmpty) {
       return const EmptyState(
@@ -179,25 +229,31 @@ class _RecentSearchesView extends StatelessWidget {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
       children: [
-        SectionHeader(
-          title: 'عمليات البحث الأخيرة',
-          trailing: TextButton(
-            onPressed: onClear,
-            child: Text(
-              'مسح الكل',
-              style: PressTextStyles.meta(color: palette.accent),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'عمليات البحث الأخيرة',
+              style: DlwaqtiTextStyles.sectionTitle(color: palette.ink),
             ),
-          ),
+            TextButton(
+              onPressed: onClear,
+              child: Text(
+                'مسح الكل',
+                style: DlwaqtiTextStyles.boldLabel(color: palette.primary),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: recentSearches
               .map(
-                (query) => CategoryChip(
+                (query) => _DlwaqtiPill(
                   label: query,
                   isSelected: false,
                   onTap: () => onSelect(query),

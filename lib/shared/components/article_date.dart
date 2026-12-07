@@ -47,7 +47,8 @@ String formatArticleMeta({String? sourceName, DateTime? publishedAt}) {
   return source.isNotEmpty ? source : timeAgo;
 }
 
-final RegExp _arabicChars = RegExp(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]');
+final RegExp _arabicChars =
+    RegExp(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]');
 final RegExp _latinChars = RegExp(r'[A-Za-z]');
 
 /// Detects headline reading direction from article text so English headlines
@@ -71,8 +72,7 @@ String formatArabicReadTime({
       .map((s) => s.trim())
       .where((s) => s.isNotEmpty)
       .join(' ');
-  final words =
-      combined.isEmpty ? 0 : combined.split(RegExp(r'\s+')).length;
+  final words = combined.isEmpty ? 0 : combined.split(RegExp(r'\s+')).length;
   final minutes = (words / 200).ceil().clamp(1, 60);
   if (minutes == 1) return 'وقت القراءة: دقيقة واحدة';
   if (minutes == 2) return 'وقت القراءة: دقيقتان';
@@ -80,10 +80,15 @@ String formatArabicReadTime({
   return 'وقت القراءة: $minutes دقيقة';
 }
 
+/// Returns a time-based Modern Standard Arabic greeting (`صباح الخير` before
+/// noon, `مساء الخير` from noon onward).
+String arabicGreeting([DateTime? now]) {
+  final current = now ?? DateTime.now();
+  return current.hour < 12 ? 'صباح الخير' : 'مساء الخير';
+}
+
 /// Strips NewsAPI's `[+N chars]` truncation marker from article body text.
 String cleanArticleContent(String? content) {
   if (content == null) return '';
-  return content
-      .replaceAll(RegExp(r'\s*\[\+\d+\s*chars\]\s*$'), '')
-      .trim();
+  return content.replaceAll(RegExp(r'\s*\[\+\d+\s*chars\]\s*$'), '').trim();
 }

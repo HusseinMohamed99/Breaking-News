@@ -62,7 +62,7 @@ class MyApp extends StatelessWidget {
             splitScreenMode: true,
             builder: (context, child) {
               return MaterialApp(
-                title: 'أخبار عاجلة',
+                title: 'أخبار دلوقتي',
                 debugShowCheckedModeBanner: false,
                 locale: const Locale('ar'),
                 supportedLocales: const [Locale('ar')],

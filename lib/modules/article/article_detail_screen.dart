@@ -1,20 +1,22 @@
 import 'package:breaking_news/shared/components/article_date.dart';
 import 'package:breaking_news/shared/components/article_image.dart';
 import 'package:breaking_news/shared/components/launcher.dart';
+import 'package:breaking_news/shared/components/source_avatar.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
 import 'package:breaking_news/shared/models/article.dart';
-import 'package:breaking_news/shared/styles/press_colors.dart';
-import 'package:breaking_news/shared/styles/press_text_styles.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_colors.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// In-app Press editorial article detail view.
+/// Dlwaqti in-app article detail view.
 ///
-/// Renders the chrome, metadata labels, and actions in Arabic RTL while
-/// adapting the headline and body text direction to the article's language
-/// (RTL for Arabic titles, LTR for English/World titles).
+/// Features a full-bleed header image with 30px bottom radius and glass
+/// circular back button, teal kicker pill, Cairo Black 27px headline, source
+/// avatar row, optional dashed amber summary box (hidden when description is
+/// empty), directional article body (height 2.0), and teal/outlined pill CTAs.
 class ArticleDetailScreen extends StatelessWidget {
   const ArticleDetailScreen({
     super.key,
@@ -57,7 +59,7 @@ class ArticleDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = PressColors.of(context);
+    final palette = DlwaqtiColors.of(context);
     final cubit = _maybeCubit(context);
     final articleDir = detectArticleTextDirection(article.title);
     final kicker = (sectionLabel != null && sectionLabel!.trim().isNotEmpty)
@@ -65,9 +67,6 @@ class ArticleDetailScreen extends StatelessWidget {
         : 'أخبار';
     final sourceName = article.source?.name?.trim() ?? '';
     final timeAgo = formatArabicTimeAgo(article.publishedAt);
-    final formattedDate = article.publishedAt != null
-        ? article.publishedAt!.toLocal().toString().substring(0, 10)
-        : '';
     final readTime = formatArabicReadTime(
       title: article.title,
       description: article.description,
@@ -79,58 +78,57 @@ class ArticleDetailScreen extends StatelessWidget {
     final showContent =
         cleanedContent.isNotEmpty && cleanedContent != descriptionText;
     final hasUrl = article.url != null && article.url!.trim().isNotEmpty;
-
-    Widget bookmarkAction() {
-      if (cubit == null) return const SizedBox.shrink();
-      return BlocBuilder<NewsCubit, NewsStates>(
-        bloc: cubit,
-        builder: (context, _) {
-          final saved = cubit.isSaved(article);
-          return IconButton(
-            tooltip: saved ? 'إزالة من المحفوظات' : 'حفظ المقال',
-            onPressed: () => cubit.toggleBookmark(article),
-            icon: Icon(
-              saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-              color: saved ? palette.accent : palette.ink,
-            ),
-          );
-        },
-      );
-    }
+    final topPadding = MediaQuery.paddingOf(context).top;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          sourceName.isNotEmpty ? sourceName : 'تفاصيل الخبر',
-          style: PressTextStyles.headline(color: palette.ink),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        actions: [
-          bookmarkAction(),
-          IconButton(
-            tooltip: 'مشاركة',
-            onPressed: _handleShare,
-            icon: Icon(
-              Icons.share_outlined,
-              color: palette.ink,
-            ),
-          ),
-        ],
-      ),
+      backgroundColor: palette.background,
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ArticleImage(
-              imageUrl: article.urlToImage,
-              width: double.infinity,
-              height: 230,
-              boxFit: BoxFit.cover,
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(30),
+                  ),
+                  child: ArticleImage(
+                    imageUrl: article.urlToImage,
+                    width: double.infinity,
+                    height: 280,
+                    boxFit: BoxFit.cover,
+                  ),
+                ),
+                PositionedDirectional(
+                  top: topPadding + 10,
+                  start: 16,
+                  child: Material(
+                    color: Colors.black.withValues(alpha: 0.42),
+                    shape: CircleBorder(
+                      side: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.35),
+                        width: 1,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: const Padding(
+                        padding: EdgeInsets.all(10),
+                        child: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 36),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -138,16 +136,18 @@ class ArticleDetailScreen extends StatelessWidget {
                     alignment: AlignmentDirectional.centerStart,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
+                        horizontal: 12,
+                        vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: palette.accent,
-                        borderRadius: BorderRadius.circular(4),
+                        color: palette.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
                         kicker,
-                        style: PressTextStyles.meta(color: palette.onAccent),
+                        style: DlwaqtiTextStyles.boldLabel(
+                          color: palette.primary,
+                        ).copyWith(fontSize: 12),
                       ),
                     ),
                   ),
@@ -156,106 +156,106 @@ class ArticleDetailScreen extends StatelessWidget {
                     textDirection: articleDir,
                     child: Text(
                       article.title ?? '',
-                      style: PressTextStyles.displayHeadline(color: palette.ink),
+                      style: DlwaqtiTextStyles.articleDetailTitle(
+                        color: palette.ink,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: palette.surface,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: palette.rule),
-                    ),
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        if (sourceName.isNotEmpty)
-                          _MetaPill(
-                            icon: Icons.newspaper_outlined,
-                            label: 'المصدر: $sourceName',
-                            palette: palette,
-                          ),
-                        if (timeAgo.isNotEmpty)
-                          _MetaPill(
-                            icon: Icons.schedule_rounded,
-                            label: formattedDate.isNotEmpty
-                                ? '$timeAgo ($formattedDate)'
-                                : timeAgo,
-                            palette: palette,
-                          ),
-                        _MetaPill(
-                          icon: Icons.menu_book_outlined,
-                          label: readTime,
-                          palette: palette,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (sourceName.isNotEmpty) ...[
+                        SourceAvatar(sourceName: sourceName),
+                        Text(
+                          sourceName,
+                          style:
+                              DlwaqtiTextStyles.boldLabel(color: palette.ink),
                         ),
                       ],
-                    ),
+                      if (timeAgo.isNotEmpty)
+                        Text(
+                          sourceName.isNotEmpty ? '• $timeAgo' : timeAgo,
+                          style: DlwaqtiTextStyles.meta(color: palette.muted),
+                        ),
+                      Text(
+                        '• $readTime',
+                        style: DlwaqtiTextStyles.meta(color: palette.muted),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 18),
-                  Container(
-                    height: 1,
-                    width: double.infinity,
-                    color: palette.rule,
-                  ),
-                  const SizedBox(height: 18),
-                  if (descriptionText.isEmpty && !showContent)
-                    Text(
-                      'اضغط على الزر أدناه لقراءة النص الكامل من المصدر.',
-                      style: PressTextStyles.body(color: palette.inkSecondary),
-                    )
-                  else
-                    Directionality(
+                  if (descriptionText.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    _SummaryBox(
+                      description: descriptionText,
                       textDirection: articleDir,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (descriptionText.isNotEmpty)
-                            Text(
-                              descriptionText,
-                              style: PressTextStyles.body(color: palette.ink)
-                                  .copyWith(
-                                fontSize: 16,
-                                height: 1.7,
-                                fontWeight: FontWeight.w500,
-                                fontVariations: const [
-                                  FontVariation('wght', 500),
-                                ],
-                              ),
-                            ),
-                          if (descriptionText.isNotEmpty && showContent)
-                            const SizedBox(height: 14),
-                          if (showContent)
-                            Text(
-                              cleanedContent,
-                              style: PressTextStyles.body(
-                                color: palette.inkSecondary,
-                              ).copyWith(
-                                fontSize: 15,
-                                height: 1.75,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  if (hasUrl) ...[
-                    const SizedBox(height: 28),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          launchURL(Uri.parse(article.url!.trim()));
-                        },
-                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                        label: const Text('قراءة المقال كاملاً'),
-                      ),
                     ),
                   ],
+                  const SizedBox(height: 20),
+                  if (!showContent && descriptionText.isEmpty)
+                    Text(
+                      'اضغط على الزر أدناه لقراءة النص الكامل من المصدر.',
+                      style: DlwaqtiTextStyles.articleBody(
+                        color: palette.muted,
+                      ),
+                    )
+                  else if (showContent)
+                    Directionality(
+                      textDirection: articleDir,
+                      child: Text(
+                        cleanedContent,
+                        style: DlwaqtiTextStyles.articleBody(
+                          color: palette.ink,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 28),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      if (hasUrl)
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            launchURL(Uri.parse(article.url!.trim()));
+                          },
+                          icon: const Icon(
+                            Icons.open_in_new_rounded,
+                            size: 18,
+                          ),
+                          label: const Text('قراءة المقال كاملاً'),
+                        ),
+                      if (cubit != null)
+                        BlocBuilder<NewsCubit, NewsStates>(
+                          bloc: cubit,
+                          builder: (context, _) {
+                            final saved = cubit.isSaved(article);
+                            return OutlinedButton.icon(
+                              onPressed: () => cubit.toggleBookmark(article),
+                              icon: Icon(
+                                saved
+                                    ? Icons.bookmark_rounded
+                                    : Icons.bookmark_border_rounded,
+                                size: 18,
+                                color: saved ? palette.primary : palette.ink,
+                              ),
+                              label: Text(saved ? 'محفوظ' : 'حفظ'),
+                            );
+                          },
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: _handleShare,
+                        icon: Icon(
+                          Icons.share_outlined,
+                          size: 18,
+                          color: palette.ink,
+                        ),
+                        label: const Text('مشاركة'),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -266,29 +266,102 @@ class ArticleDetailScreen extends StatelessWidget {
   }
 }
 
-class _MetaPill extends StatelessWidget {
-  const _MetaPill({
-    required this.icon,
-    required this.label,
-    required this.palette,
+/// Summary box with dashed amber border (radius 18) and "الخلاصة في سطرين" tag.
+class _SummaryBox extends StatelessWidget {
+  const _SummaryBox({
+    required this.description,
+    required this.textDirection,
   });
 
-  final IconData icon;
-  final String label;
-  final PressPalette palette;
+  final String description;
+  final TextDirection textDirection;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: palette.accent),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: PressTextStyles.meta(color: palette.inkSecondary),
+    final palette = DlwaqtiColors.of(context);
+
+    return CustomPaint(
+      painter: _DashedRoundedRectPainter(
+        color: palette.amber,
+        radius: 18,
+        strokeWidth: 1.5,
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: palette.amber.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(18),
         ),
-      ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'الخلاصة في سطرين',
+              style: DlwaqtiTextStyles.boldLabel(color: palette.amber),
+            ),
+            const SizedBox(height: 8),
+            Directionality(
+              textDirection: textDirection,
+              child: Text(
+                description,
+                style: DlwaqtiTextStyles.body(color: palette.ink).copyWith(
+                  fontWeight: FontWeight.w600,
+                  fontVariations: const [FontVariation('wght', 600)],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
+  }
+}
+
+class _DashedRoundedRectPainter extends CustomPainter {
+  const _DashedRoundedRectPainter({
+    required this.color,
+    required this.radius,
+    required this.strokeWidth,
+  });
+
+  final Color color;
+  final double radius;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke;
+
+    final rrect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        strokeWidth / 2,
+        strokeWidth / 2,
+        size.width - strokeWidth,
+        size.height - strokeWidth,
+      ),
+      Radius.circular(radius),
+    );
+    final path = Path()..addRRect(rrect);
+
+    const dashWidth = 7.0;
+    const dashGap = 5.0;
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final next = (distance + dashWidth).clamp(0.0, metric.length);
+        canvas.drawPath(metric.extractPath(distance, next), paint);
+        distance += dashWidth + dashGap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedRoundedRectPainter oldDelegate) {
+    return oldDelegate.color != color ||
+        oldDelegate.radius != radius ||
+        oldDelegate.strokeWidth != strokeWidth;
   }
 }

@@ -1,8 +1,8 @@
 import 'package:breaking_news/shared/components/image_shimmer.dart';
-import 'package:breaking_news/shared/styles/press_colors.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_colors.dart';
 import 'package:flutter/material.dart';
 
-/// Displays an article image or a neutral Press placeholder.
+/// Displays an article image or a neutral Dlwaqti placeholder.
 ///
 /// A `null` or empty [imageUrl] is never forwarded to the underlying network
 /// image widget.
@@ -44,7 +44,7 @@ class ArticleImage extends StatelessWidget {
   }
 }
 
-/// Neutral editorial placeholder shown when an article has no usable image.
+/// Neutral placeholder shown when an article has no usable image.
 class ArticleImagePlaceholder extends StatelessWidget {
   const ArticleImagePlaceholder({
     super.key,
@@ -57,7 +57,7 @@ class ArticleImagePlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = PressColors.of(context);
+    final palette = DlwaqtiColors.of(context);
     return Container(
       width: width,
       height: height,
@@ -65,7 +65,7 @@ class ArticleImagePlaceholder extends StatelessWidget {
       alignment: Alignment.center,
       child: Icon(
         Icons.newspaper_outlined,
-        color: palette.inkSecondary,
+        color: palette.muted,
         size: 28,
       ),
     );

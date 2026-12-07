@@ -107,10 +107,8 @@ class NewsQueries {
   /// Filters live `sources?language=en` entries to the requested major outlets,
   /// preserving [preferredWorldSourceIds] order and ignoring absent outlets.
   static List<String> resolveWorldSourceIds(List<SourceInfo> enSources) {
-    final available = enSources
-        .map((s) => s.id)
-        .where((id) => id.isNotEmpty)
-        .toSet();
+    final available =
+        enSources.map((s) => s.id).where((id) => id.isNotEmpty).toSet();
     return preferredWorldSourceIds
         .where(available.contains)
         .toList(growable: false);
