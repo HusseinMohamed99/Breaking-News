@@ -3,27 +3,31 @@ import 'package:breaking_news/shared/components/error_state.dart';
 import 'package:breaking_news/shared/components/hero_card.dart';
 import 'package:breaking_news/shared/components/loading_shimmer.dart';
 import 'package:breaking_news/shared/components/news_card.dart';
-import 'package:breaking_news/shared/components/section_header.dart';
+import 'package:breaking_news/shared/components/top_now_rail.dart';
 import 'package:breaking_news/shared/models/article.dart';
-import 'package:breaking_news/shared/styles/press_colors.dart';
-import 'package:carousel_slider/carousel_slider.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_colors.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_text_styles.dart';
 import 'package:flutter/material.dart';
 
 export 'package:breaking_news/shared/components/article_date.dart';
 export 'package:breaking_news/shared/components/article_image.dart';
-export 'package:breaking_news/shared/components/category_chip.dart';
+export 'package:breaking_news/shared/components/breaking_pulse_bar.dart';
 export 'package:breaking_news/shared/components/empty_state.dart';
 export 'package:breaking_news/shared/components/error_state.dart';
 export 'package:breaking_news/shared/components/hero_card.dart';
 export 'package:breaking_news/shared/components/loading_shimmer.dart';
 export 'package:breaking_news/shared/components/news_card.dart';
-export 'package:breaking_news/shared/components/section_header.dart';
+export 'package:breaking_news/shared/components/source_avatar.dart';
+export 'package:breaking_news/shared/components/stories_rings_row.dart';
+export 'package:breaking_news/shared/components/top_now_rail.dart';
 
-/// Builds a category / search article list using the Press design system.
+/// Builds a feed or search list in the Dlwaqti design system.
 ///
-/// The carousel is only shown when [list] is not empty. Loading, error
-/// (with a retry button) and empty states replace the old endless spinner,
-/// and an empty list is never indexed into.
+/// When [showHeroAndRail] is `true` and [list] is non-empty:
+/// - Article 0 renders in [HeroCard]
+/// - Articles 1..3 (when present) render in [TopNowRail]
+/// - Remaining articles (or all articles when `list.length <= 4`) render in
+///   the Latest list below `"أحدث الأخبار"`.
 Widget articleBuilder(
   BuildContext context, {
   required List<Article> list,
@@ -32,44 +36,91 @@ Widget articleBuilder(
   String? error,
   VoidCallback? onRetry,
   Future<void> Function()? onRefresh,
-  bool showCarousel = true,
+  bool showHeroAndRail = true,
   String? emptyMessage,
   String? sectionLabel,
+  List<Widget> topSlivers = const <Widget>[],
 }) {
+  final palette = DlwaqtiColors.of(context);
+
   if (error != null) {
-    return ErrorState(
-      details: error,
-      onRetry: onRetry,
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      slivers: [
+        ...topSlivers,
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: ErrorState(
+            details: error,
+            onRetry: onRetry,
+          ),
+        ),
+      ],
     );
   }
 
   if (list.isEmpty) {
     if (isLoading) {
-      return LoadingShimmer(showHero: !isSearch && showCarousel);
+      if (topSlivers.isEmpty) {
+        return LoadingShimmer(showHero: !isSearch && showHeroAndRail);
+      }
+      return CustomScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        slivers: [
+          ...topSlivers,
+          SliverFillRemaining(
+            child: LoadingShimmer(showHero: !isSearch && showHeroAndRail),
+          ),
+        ],
+      );
     }
+
     final emptyWidget = EmptyState(
       message: emptyMessage ??
           (isSearch ? 'لا توجد نتائج مطابقة لبحثك.' : 'لا توجد أخبار حالياً.'),
       icon: isSearch ? Icons.search_off_rounded : Icons.article_outlined,
     );
-    if (onRefresh == null) return emptyWidget;
-    final palette = PressColors.of(context);
-    return RefreshIndicator(
-      color: palette.accent,
-      backgroundColor: palette.surface,
-      onRefresh: onRefresh,
-      child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          child: SizedBox(
-            height: constraints.maxHeight,
-            child: emptyWidget,
-          ),
-        ),
+
+    final emptyScroll = CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
       ),
+      slivers: [
+        ...topSlivers,
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: emptyWidget,
+        ),
+      ],
     );
+
+    if (onRefresh == null) return emptyScroll;
+    return RefreshIndicator(
+      color: palette.primary,
+      backgroundColor: palette.card,
+      onRefresh: onRefresh,
+      child: emptyScroll,
+    );
+  }
+
+  final useEditorial = showHeroAndRail && !isSearch;
+  final topNowArticles =
+      useEditorial && list.length > 1 ? list.skip(1).take(3).toList() : <Article>[];
+  final latestArticles =
+      useEditorial && list.length > 4 ? list.sublist(4) : list;
+  final latestHeaderKey = GlobalKey();
+
+  void scrollToLatest() {
+    final targetContext = latestHeaderKey.currentContext;
+    if (targetContext != null) {
+      Scrollable.ensureVisible(
+        targetContext,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   final scrollView = CustomScrollView(
@@ -77,54 +128,50 @@ Widget articleBuilder(
       parent: BouncingScrollPhysics(),
     ),
     slivers: [
-      if (showCarousel && !isSearch) ...[
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: SectionHeader(title: 'أبرز الأخبار'),
-          ),
-        ),
+      ...topSlivers,
+      if (useEditorial) ...[
         SliverToBoxAdapter(
-          child: CarouselSlider.builder(
-            options: CarouselOptions(
-              height: 320,
-              viewportFraction: 0.9,
-              autoPlay: list.length > 1,
-              enableInfiniteScroll: list.length > 1,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: HeroCard(
+              article: list.first,
+              sectionLabel: sectionLabel,
             ),
-            itemCount: list.length,
-            itemBuilder:
-                (BuildContext context, int itemIndex, int pageViewIndex) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: HeroCard(
-                  article: list[itemIndex],
-                  sectionLabel: sectionLabel,
-                ),
-              );
-            },
           ),
         ),
+        if (topNowArticles.isNotEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 22),
+              child: TopNowRail(
+                articles: topNowArticles,
+                sectionLabel: sectionLabel,
+                onSeeAll: scrollToLatest,
+              ),
+            ),
+          ),
       ],
       SliverToBoxAdapter(
         child: Padding(
+          key: latestHeaderKey,
           padding: EdgeInsets.fromLTRB(
             16,
-            (showCarousel && !isSearch) ? 20 : 12,
+            useEditorial ? 22 : 12,
             16,
             12,
           ),
-          child: SectionHeader(
-            title: isSearch ? 'نتائج البحث' : 'أحدث الأخبار',
+          child: Text(
+            isSearch ? 'نتائج البحث' : 'أحدث الأخبار',
+            style: DlwaqtiTextStyles.sectionTitle(color: palette.ink),
           ),
         ),
       ),
       SliverPadding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
         sliver: SliverList.separated(
-          itemCount: list.length,
+          itemCount: latestArticles.length,
           itemBuilder: (context, index) => NewsCard(
-            article: list[index],
+            article: latestArticles[index],
             sectionLabel: sectionLabel,
           ),
           separatorBuilder: (context, index) => const SizedBox(height: 12),
@@ -134,10 +181,9 @@ Widget articleBuilder(
   );
 
   if (onRefresh == null) return scrollView;
-  final palette = PressColors.of(context);
   return RefreshIndicator(
-    color: palette.accent,
-    backgroundColor: palette.surface,
+    color: palette.primary,
+    backgroundColor: palette.card,
     onRefresh: onRefresh,
     child: scrollView,
   );
@@ -158,10 +204,5 @@ class CarouselSliderItem extends StatelessWidget {
   final Article article;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: HeroCard(article: article),
-    );
-  }
+  Widget build(BuildContext context) => HeroCard(article: article);
 }

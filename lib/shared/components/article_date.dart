@@ -80,6 +80,13 @@ String formatArabicReadTime({
   return 'وقت القراءة: $minutes دقيقة';
 }
 
+/// Returns a time-based Modern Standard Arabic greeting (`صباح الخير` before
+/// noon, `مساء الخير` from noon onward).
+String arabicGreeting([DateTime? now]) {
+  final current = now ?? DateTime.now();
+  return current.hour < 12 ? 'صباح الخير' : 'مساء الخير';
+}
+
 /// Strips NewsAPI's `[+N chars]` truncation marker from article body text.
 String cleanArticleContent(String? content) {
   if (content == null) return '';

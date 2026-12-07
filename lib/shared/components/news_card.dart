@@ -1,16 +1,17 @@
 import 'package:breaking_news/modules/article/article_detail_screen.dart';
 import 'package:breaking_news/shared/components/article_date.dart';
 import 'package:breaking_news/shared/components/article_image.dart';
+import 'package:breaking_news/shared/components/source_avatar.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
 import 'package:breaking_news/shared/models/article.dart';
-import 'package:breaking_news/shared/styles/press_colors.dart';
-import 'package:breaking_news/shared/styles/press_text_styles.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_colors.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Compact RTL-aware editorial article card with thumbnail, title, meta,
-/// and optional bookmark toggle.
+/// Dlwaqti article card (radius 22, 1.5px border, soft shadow) with 78px
+/// rounded thumbnail, Cairo Black headline, and 21px source initial avatar.
 class NewsCard extends StatelessWidget {
   const NewsCard({
     super.key,
@@ -33,73 +34,78 @@ class NewsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = PressColors.of(context);
+    final palette = DlwaqtiColors.of(context);
     final cubit = _maybeCubit(context);
+    final sourceName = article.source?.name?.trim() ?? '';
+    final timeAgo = formatArabicTimeAgo(article.publishedAt);
     final meta = formatArticleMeta(
-      sourceName: article.source?.name,
+      sourceName: sourceName,
       publishedAt: article.publishedAt,
     );
 
-    return Material(
-      color: palette.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: palette.rule, width: 1),
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.card,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: palette.border, width: 1.5),
+        boxShadow: palette.softShadow,
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap ??
-            () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ArticleDetailScreen(
-                    article: article,
-                    sectionLabel: sectionLabel,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap ??
+              () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ArticleDetailScreen(
+                      article: article,
+                      sectionLabel: sectionLabel,
+                    ),
                   ),
+                );
+              },
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ArticleImage(
+                  imageUrl: article.urlToImage,
+                  width: 78,
+                  height: 78,
+                  boxFit: BoxFit.cover,
+                  borderRadius: BorderRadius.circular(16),
                 ),
-              );
-            },
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ArticleImage(
-                imageUrl: article.urlToImage,
-                width: 108,
-                height: 98,
-                boxFit: BoxFit.cover,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SizedBox(
-                  height: 98,
+                const SizedBox(width: 12),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         article.title ?? '',
                         textDirection:
                             detectArticleTextDirection(article.title),
-                        style: PressTextStyles.title(color: palette.ink),
+                        style: DlwaqtiTextStyles.cardTitle(color: palette.ink),
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      const SizedBox(height: 10),
                       Row(
                         children: [
+                          if (sourceName.isNotEmpty) ...[
+                            SourceAvatar(sourceName: sourceName),
+                            const SizedBox(width: 6),
+                          ],
                           Expanded(
-                            child: meta.isNotEmpty
-                                ? Text(
-                                    meta,
-                                    style: PressTextStyles.meta(
-                                      color: palette.inkSecondary,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  )
-                                : const SizedBox.shrink(),
+                            child: Text(
+                              meta.isNotEmpty ? meta : timeAgo,
+                              style:
+                                  DlwaqtiTextStyles.meta(color: palette.muted),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                           if (cubit != null)
                             BlocBuilder<NewsCubit, NewsStates>(
@@ -107,7 +113,7 @@ class NewsCard extends StatelessWidget {
                               builder: (context, _) {
                                 final saved = cubit.isSaved(article);
                                 return InkWell(
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(999),
                                   onTap: () => cubit.toggleBookmark(article),
                                   child: Padding(
                                     padding: const EdgeInsets.all(4),
@@ -117,8 +123,8 @@ class NewsCard extends StatelessWidget {
                                           : Icons.bookmark_border_rounded,
                                       size: 20,
                                       color: saved
-                                          ? palette.accent
-                                          : palette.inkSecondary,
+                                          ? palette.primary
+                                          : palette.muted,
                                     ),
                                   ),
                                 );
@@ -129,8 +135,8 @@ class NewsCard extends StatelessWidget {
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

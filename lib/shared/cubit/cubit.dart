@@ -138,6 +138,18 @@ class NewsCubit extends Cubit<NewsStates> {
     }
   }
 
+  Future<void> refreshCurrentSection() {
+    switch (currentSection) {
+      case NewsSection.egypt:
+        return loadEgyptFeed(forceRefresh: true);
+      case NewsSection.arabWorld:
+        unawaited(loadArabSources(forceRefresh: true));
+        return loadArabWorldFeed(forceRefresh: true);
+      case NewsSection.world:
+        return loadWorldFeed(forceRefresh: true);
+    }
+  }
+
   void selectEgyptCategory(int index) {
     if (index < 0 || index >= NewsQueries.egyptCategories.length) return;
     selectedEgyptCategoryIndex = index;

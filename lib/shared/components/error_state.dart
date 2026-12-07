@@ -1,8 +1,8 @@
-import 'package:breaking_news/shared/styles/press_colors.dart';
-import 'package:breaking_news/shared/styles/press_text_styles.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_colors.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_text_styles.dart';
 import 'package:flutter/material.dart';
 
-/// Arabic editorial error view with an optional retry button.
+/// Arabic error state styled in Dlwaqti tokens with a teal pill retry button.
 class ErrorState extends StatelessWidget {
   const ErrorState({
     super.key,
@@ -19,43 +19,60 @@ class ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = PressColors.of(context);
+    final palette = DlwaqtiColors.of(context);
     final detailText = details?.trim();
 
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.error_outline_rounded,
-              size: 48,
-              color: palette.accent,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: PressTextStyles.title(color: palette.ink),
-            ),
-            if (detailText != null && detailText.isNotEmpty) ...[
-              const SizedBox(height: 8),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: palette.card,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: palette.border, width: 1.5),
+            boxShadow: palette.softShadow,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: palette.breakingRed.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.error_outline_rounded,
+                  size: 30,
+                  color: palette.breakingRed,
+                ),
+              ),
+              const SizedBox(height: 16),
               Text(
-                detailText,
+                title,
                 textAlign: TextAlign.center,
-                style: PressTextStyles.caption(color: palette.inkSecondary),
+                style: DlwaqtiTextStyles.cardTitle(color: palette.ink),
               ),
+              if (detailText != null && detailText.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  detailText,
+                  textAlign: TextAlign.center,
+                  style: DlwaqtiTextStyles.meta(color: palette.muted),
+                ),
+              ],
+              if (onRetry != null) ...[
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: onRetry,
+                  child: Text(retryLabel),
+                ),
+              ],
             ],
-            if (onRetry != null) ...[
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: onRetry,
-                child: Text(retryLabel),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

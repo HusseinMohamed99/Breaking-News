@@ -4,18 +4,18 @@ import 'package:breaking_news/shared/components/article_image.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
 import 'package:breaking_news/shared/models/article.dart';
-import 'package:breaking_news/shared/styles/press_colors.dart';
-import 'package:breaking_news/shared/styles/press_text_styles.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_colors.dart';
+import 'package:breaking_news/shared/styles/dlwaqti_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Featured RTL-aware editorial hero card with large image, kicker badge,
-/// Amiri Bold headline, bookmark toggle, and source + time-ago metadata.
+/// Full-bleed Dlwaqti hero card (radius 28, height 272) with bottom gradient
+/// scrim, amber "أهم خبر" tag, glass bookmark button, and Cairo Black title.
 class HeroCard extends StatelessWidget {
   const HeroCard({
     super.key,
     required this.article,
-    this.kicker = 'عاجل',
+    this.kicker = 'أهم خبر',
     this.sectionLabel,
     this.onTap,
   });
@@ -35,112 +35,151 @@ class HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = PressColors.of(context);
+    final palette = DlwaqtiColors.of(context);
     final cubit = _maybeCubit(context);
-    final meta = formatArticleMeta(
+    final sourceAndTime = formatArticleMeta(
       sourceName: article.source?.name,
       publishedAt: article.publishedAt,
     );
+    final readTime = formatArabicReadTime(
+      title: article.title,
+      description: article.description,
+      content: article.content,
+    );
+    final metaLine = sourceAndTime.isNotEmpty
+        ? '$sourceAndTime • $readTime'
+        : readTime;
 
-    return Material(
-      color: palette.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: palette.rule, width: 1),
+    return Container(
+      height: 272,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: palette.border, width: 1.5),
+        boxShadow: palette.softShadow,
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap ??
-            () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ArticleDetailScreen(
-                    article: article,
-                    sectionLabel: sectionLabel ?? kicker,
+      child: Material(
+        color: palette.card,
+        child: InkWell(
+          onTap: onTap ??
+              () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ArticleDetailScreen(
+                      article: article,
+                      sectionLabel: sectionLabel ?? kicker,
+                    ),
+                  ),
+                );
+              },
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ArticleImage(
+                imageUrl: article.urlToImage,
+                width: double.infinity,
+                height: 272,
+                boxFit: BoxFit.cover,
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.12),
+                      Colors.black.withValues(alpha: 0.35),
+                      Colors.black.withValues(alpha: 0.88),
+                    ],
+                    stops: const [0.0, 0.45, 1.0],
                   ),
                 ),
-              );
-            },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ArticleImage(
-              imageUrl: article.urlToImage,
-              width: double.infinity,
-              height: 164,
-              boxFit: BoxFit.cover,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.accent,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          kicker,
-                          style: PressTextStyles.meta(color: palette.onAccent),
-                        ),
-                      ),
-                      if (cubit != null)
-                        BlocBuilder<NewsCubit, NewsStates>(
-                          bloc: cubit,
-                          builder: (context, _) {
-                            final saved = cubit.isSaved(article);
-                            return InkWell(
-                              borderRadius: BorderRadius.circular(16),
-                              onTap: () => cubit.toggleBookmark(article),
-                              child: Padding(
-                                padding: const EdgeInsets.all(2),
-                                child: Icon(
-                                  saved
-                                      ? Icons.bookmark_rounded
-                                      : Icons.bookmark_border_rounded,
-                                  size: 20,
-                                  color: saved
-                                      ? palette.accent
-                                      : palette.inkSecondary,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                    ],
+              ),
+              PositionedDirectional(
+                top: 14,
+                start: 14,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    article.title ?? '',
-                    textDirection: detectArticleTextDirection(article.title),
-                    style: PressTextStyles.headline(color: palette.ink),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  decoration: BoxDecoration(
+                    color: palette.amber,
+                    borderRadius: BorderRadius.circular(999),
                   ),
-                  if (meta.isNotEmpty) ...[
-                    const SizedBox(height: 6),
+                  child: Text(
+                    kicker,
+                    style: DlwaqtiTextStyles.boldLabel(
+                      color: DlwaqtiColors.lightInk,
+                    ).copyWith(fontSize: 12),
+                  ),
+                ),
+              ),
+              if (cubit != null)
+                PositionedDirectional(
+                  top: 14,
+                  end: 14,
+                  child: BlocBuilder<NewsCubit, NewsStates>(
+                    bloc: cubit,
+                    builder: (context, _) {
+                      final saved = cubit.isSaved(article);
+                      return Material(
+                        color: Colors.black.withValues(alpha: 0.42),
+                        shape: CircleBorder(
+                          side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.35),
+                            width: 1,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => cubit.toggleBookmark(article),
+                          child: Padding(
+                            padding: const EdgeInsets.all(9),
+                            child: Icon(
+                              saved
+                                  ? Icons.bookmark_rounded
+                                  : Icons.bookmark_border_rounded,
+                              size: 20,
+                              color: saved ? palette.amber : Colors.white,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              PositionedDirectional(
+                start: 16,
+                end: 16,
+                bottom: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      meta,
-                      style: PressTextStyles.meta(
-                        color: palette.inkSecondary,
+                      article.title ?? '',
+                      textDirection: detectArticleTextDirection(article.title),
+                      style: DlwaqtiTextStyles.heroHeadline(
+                        color: Colors.white,
+                      ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      metaLine,
+                      style: DlwaqtiTextStyles.meta(
+                        color: Colors.white.withValues(alpha: 0.88),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
