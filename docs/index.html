@@ -72,16 +72,16 @@
     .ver-tag{display:inline-block;background:var(--teal);color:#fff;font-weight:900;font-size:13px;padding:5px 16px;border-radius:999px;margin-bottom:18px;position:relative;z-index:2}
 
     /* about banner */
-    .banner{background:linear-gradient(135deg,var(--teal),#06382A);border-radius:30px;padding:36px;color:#fff;display:flex;flex-wrap:wrap;gap:28px;align-items:center;overflow:hidden;position:relative}
-    .banner .giant{position:absolute;inset-inline-end:-14px;bottom:-34px;font-size:130px;color:rgba(255,255,255,.09)}
-    .banner .tx{flex:1 1 260px;position:relative;z-index:2}
-    .banner img.ic{width:80px;height:80px;border-radius:22px;box-shadow:0 14px 30px rgba(0,0,0,.35)}
-    .banner .t{font-size:36px;font-weight:900;margin-top:12px}
+    .banner{background:radial-gradient(640px 360px at 88% -50px,rgba(242,169,59,.45),transparent 60%),linear-gradient(135deg,var(--teal),#04281E);border-radius:34px;padding:44px 48px;color:#fff;display:flex;flex-wrap:wrap;gap:34px;align-items:center;overflow:hidden;position:relative;min-height:400px}
+    .banner .tx{flex:1 1 300px;position:relative;z-index:2}
+    .banner img.ic{width:88px;height:88px;border-radius:25px;box-shadow:0 16px 34px rgba(0,0,0,.38)}
+    .banner .t{font-size:clamp(36px,5vw,52px);font-weight:900;margin-top:16px;line-height:1.35}
     .banner .t b{color:var(--amber)}
-    .banner p{line-height:1.95;font-weight:700;opacity:.95;margin:8px 0 0;font-size:17px}
-    .banner .phs{display:flex;gap:14px;align-items:flex-end;position:relative;z-index:2}
-    .banner .ph{width:118px;border:5px solid #0A0F0D;border-radius:22px;box-shadow:0 20px 40px rgba(0,0,0,.4)}
-    .banner .ph.mid{width:138px}
+    .banner p{line-height:2;font-weight:700;opacity:.96;margin:10px 0 0;font-size:19px}
+    .banner .phs{position:relative;width:min(400px,88vw);height:400px;flex:none;margin-inline:auto}
+    .banner .ph{position:absolute;width:196px;border:7px solid #0A0F0D;border-radius:36px;box-shadow:0 32px 58px rgba(0,0,0,.48)}
+    .banner .p-a{inset-inline-start:0;top:44px;transform:rotate(-7deg)}
+    .banner .p-b{inset-inline-end:0;top:-22px;transform:rotate(6deg);width:218px;z-index:2}
     .about-p{line-height:2.05;font-weight:700;font-size:17px;margin:26px 0 12px}
     .honesty{font-weight:900;font-size:16.5px;margin:0 0 22px}
     .feat-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:13px}
@@ -132,7 +132,10 @@
       .new-grid,.feat-list,.feat{grid-template-columns:1fr}
       .phones .side{display:none}
       .banner{padding:28px 22px}
-      .banner .ph:not(.mid){display:none}
+      .banner{padding:32px 24px}
+      .banner .phs{height:340px}
+      .banner .ph{width:158px}
+      .banner .p-b{width:176px}
       .data{padding:10px 22px}
       .clarity{padding:24px 22px}
     }
@@ -187,16 +190,14 @@
       <div class="giant giant-sec" aria-hidden="true">لمحة لمحة</div>
       <h2>لمحة عن <span class="u">هذا التطبيق</span></h2>
       <div class="banner">
-        <div class="giant" aria-hidden="true">دلوقتي</div>
         <div class="tx">
           <img class="ic" src="./assets/dlwaqti-icon.png" alt="أيقونة أخبار دلوقتي" />
           <div class="t">أخبار <b>دلوقتي</b></div>
-          <p>الخبر بيوصلك قبل ما يبقى ترند ⚡ مصر أولاً، وبعدها العرب والعالم.</p>
+          <p>الخبر بيوصلك قبل ما يبقى ترند ⚡<br />مصر أولاً، وبعدها العرب والعالم.</p>
         </div>
         <div class="phs">
-          <div class="ph" style="transform:rotate(-4deg)"><img src="./screenshots/08-onboarding.png" alt="شاشة الترحيب الأولى" /></div>
-          <div class="ph mid"><img src="./screenshots/01-home-light.png" alt="الرئيسية — أخبار مصر (فاتح)" /></div>
-          <div class="ph" style="transform:rotate(4deg)"><img src="./screenshots/05-article-arabic.png" alt="تفاصيل المقال والخلاصة" /></div>
+          <div class="ph p-a"><img src="./screenshots/08-onboarding.png" alt="شاشة الترحيب الأولى" /></div>
+          <div class="ph p-b"><img src="./screenshots/01-home-light.png" alt="الرئيسية — أخبار مصر (فاتح)" /></div>
         </div>
       </div>
       <p class="about-p">«أخبار دلوقتي» تطبيق أخبار عربي بيبدأ بمصر أولاً، وبعدها العالم العربي والعالم — بهوية «دلوقتي» السريعة: دوائر أقسام ملوّنة، شريط عاجل نابض، وكل مقال يبدأ بالخلاصة في سطرين عشان تفهم الخبر في ثواني.</p>
