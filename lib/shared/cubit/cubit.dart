@@ -22,6 +22,8 @@ class NewsCubit extends Cubit<NewsStates> {
   final NewsApiClient _apiClient = NewsApiClient();
 
   int currentIndex = 0;
+  int selectedCategoryIndex = 0;
+
   List<String> title = [
     'عام',
     'رياضة',
@@ -34,48 +36,21 @@ class NewsCubit extends Cubit<NewsStates> {
 
   List<BottomNavigationBarItem> bottomItems = [
     const BottomNavigationBarItem(
-      icon: Icon(
-        Icons.home_outlined,
-      ),
-      label: 'عام',
+      icon: Icon(Icons.home_outlined),
+      activeIcon: Icon(Icons.home_rounded),
+      label: 'الرئيسية',
     ),
     const BottomNavigationBarItem(
-      icon: Icon(
-        Icons.sports_basketball_sharp,
-      ),
-      label: 'رياضة',
+      icon: Icon(Icons.search_rounded),
+      label: 'بحث',
     ),
     const BottomNavigationBarItem(
-      icon: Icon(
-        Icons.business,
-      ),
-      label: 'اقتصاد',
-    ),
-    const BottomNavigationBarItem(
-      icon: Icon(
-        Icons.science_outlined,
-      ),
-      label: 'علوم',
-    ),
-    const BottomNavigationBarItem(
-      icon: Icon(
-        Icons.laptop,
-      ),
-      label: 'تكنولوجيا',
-    ),
-    const BottomNavigationBarItem(
-      icon: Icon(
-        Icons.health_and_safety_outlined,
-      ),
-      label: 'صحة',
-    ),
-    const BottomNavigationBarItem(
-      icon: Icon(
-        Icons.games_outlined,
-      ),
-      label: 'ترفيه',
+      icon: Icon(Icons.bookmark_border_rounded),
+      activeIcon: Icon(Icons.bookmark_rounded),
+      label: 'المحفوظات',
     ),
   ];
+
   List<Widget> screens = [
     const GeneralScreen(),
     const SportsScreen(),
@@ -88,6 +63,11 @@ class NewsCubit extends Cubit<NewsStates> {
 
   void changeBottomNavBar(int index) {
     currentIndex = index;
+    emit(NewsBottomNavState());
+  }
+
+  void selectCategory(int index) {
+    selectedCategoryIndex = index;
     if (index == 1) getSports();
     if (index == 2) getBusiness();
     if (index == 3) getScience();
@@ -95,7 +75,7 @@ class NewsCubit extends Cubit<NewsStates> {
     if (index == 5) getHealth();
     if (index == 6) getEntertainment();
 
-    emit(NewsBottomNavState());
+    emit(NewsCategoryChangeState());
   }
 
   /// Last error message per key (`general`, `sports`, ... `search`).
