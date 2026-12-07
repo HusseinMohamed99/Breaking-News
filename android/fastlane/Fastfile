@@ -1,0 +1,65 @@
+default_platform(:android)
+
+def repo_root
+  File.expand_path('../..', __dir__)
+end
+
+def dart_define_args
+  args = []
+  %w[NEWS_API_KEY SENTRY_DSN APP_ENV].each do |key|
+    value = ENV[key].to_s.strip
+    args << "--dart-define=#{key}=#{value}" unless value.empty?
+  end
+  args
+end
+
+platform :android do
+  desc 'Build a release Android App Bundle (AAB)'
+  lane :build do
+    Dir.chdir(repo_root) do
+      sh('flutter', 'build', 'appbundle', '--release', *dart_define_args)
+    end
+  end
+
+  desc 'Build release AAB and optionally distribute via Firebase App Distribution'
+  lane :beta do
+    build
+
+    app_id = ENV['FIREBASE_APP_ID_ANDROID'].to_s.strip
+    service_account = ENV['FIREBASE_SERVICE_ACCOUNT_JSON'].to_s.strip
+    if app_id.empty? || service_account.empty?
+      UI.important(
+        'Skipping Firebase App Distribution: set FIREBASE_APP_ID_ANDROID and FIREBASE_SERVICE_ACCOUNT_JSON.'
+      )
+    else
+      distribute
+    end
+  end
+
+  desc 'Distribute built AAB/APK to Firebase App Distribution using env vars only'
+  lane :distribute do
+    app_id = ENV.fetch('FIREBASE_APP_ID_ANDROID')
+    service_account = ENV.fetch('FIREBASE_SERVICE_ACCOUNT_JSON')
+    aab_path = File.join(
+      repo_root,
+      'build',
+      'app',
+      'outputs',
+      'bundle',
+      'release',
+      'app-release.aab'
+    )
+
+    sh(
+      { 'GOOGLE_APPLICATION_CREDENTIALS' => service_account },
+      'npx',
+      '-y',
+      'firebase-tools@latest',
+      'appdistribution:distribute',
+      aab_path,
+      '--app',
+      app_id,
+      '--non-interactive'
+    )
+  end
+end

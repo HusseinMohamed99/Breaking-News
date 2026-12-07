@@ -1,0 +1,68 @@
+default_platform(:ios)
+
+require 'fileutils'
+
+def repo_root
+  File.expand_path('../..', __dir__)
+end
+
+def dart_define_args
+  args = []
+  %w[NEWS_API_KEY SENTRY_DSN APP_ENV].each do |key|
+    value = ENV[key].to_s.strip
+    args << "--dart-define=#{key}=#{value}" unless value.empty?
+  end
+  args
+end
+
+platform :ios do
+  desc 'Build iOS release app (unsigned IPA when no Apple Developer signing identity is available)'
+  lane :build do
+    Dir.chdir(repo_root) do
+      sh('flutter', 'build', 'ios', '--release', '--no-codesign', *dart_define_args)
+
+      app_path = File.join(repo_root, 'build', 'ios', 'iphoneos', 'Runner.app')
+      ipa_dir = File.join(repo_root, 'build', 'ios', 'ipa')
+      payload_dir = File.join(ipa_dir, 'Payload')
+      ipa_path = File.join(ipa_dir, 'breaking_news_unsigned.ipa')
+
+      FileUtils.rm_rf(payload_dir)
+      FileUtils.mkdir_p(payload_dir)
+      FileUtils.cp_r(app_path, payload_dir)
+      FileUtils.rm_f(ipa_path)
+
+      Dir.chdir(ipa_dir) do
+        sh('zip', '-qry', ipa_path, 'Payload')
+      end
+      FileUtils.rm_rf(payload_dir)
+      UI.success("Created unsigned iOS IPA at #{ipa_path}")
+    end
+  end
+
+  desc 'Prepare iOS beta build (uploads to TestFlight only when Apple Developer credentials are configured)'
+  lane :beta do
+    build
+
+    api_key_id = ENV['APP_STORE_CONNECT_API_KEY_KEY_ID'].to_s.strip
+    issuer_id = ENV['APP_STORE_CONNECT_API_KEY_ISSUER_ID'].to_s.strip
+    api_key_content = ENV['APP_STORE_CONNECT_API_KEY_CONTENT'].to_s.strip
+
+    if api_key_id.empty? || issuer_id.empty? || api_key_content.empty?
+      UI.important(
+        'TestFlight upload skipped: Apple Developer Program signing identity, provisioning profile, and App Store Connect API credentials are required.'
+      )
+    else
+      api_key = app_store_connect_api_key(
+        key_id: api_key_id,
+        issuer_id: issuer_id,
+        key_content: api_key_content
+      )
+      build_app(
+        workspace: 'Runner.xcworkspace',
+        scheme: 'Runner',
+        export_method: 'app-store'
+      )
+      upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
+    end
+  end
+end
