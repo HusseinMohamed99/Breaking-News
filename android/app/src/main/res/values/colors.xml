@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="press_splash_light_bg">#FAF8F3</color>
-    <color name="press_splash_dark_bg">#101014</color>
+    <color name="press_splash_light_bg">#0B6B4F</color>
+    <color name="press_splash_dark_bg">#084432</color>
 </resources>
