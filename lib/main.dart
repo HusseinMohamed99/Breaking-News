@@ -56,8 +56,16 @@ class MyApp extends StatelessWidget {
             splitScreenMode: true,
             builder: (context, child) {
               return MaterialApp(
-                title: 'Breaking News🗞️',
+                title: 'أخبار عاجلة',
                 debugShowCheckedModeBanner: false,
+                locale: const Locale('ar'),
+                supportedLocales: const [Locale('ar')],
+                builder: (context, appChild) {
+                  return Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: appChild ?? const SizedBox.shrink(),
+                  );
+                },
                 theme: getThemeData[AppTheme.lightTheme],
                 darkTheme: getThemeData[AppTheme.darkTheme],
                 themeMode: NewsCubit.get(context).isDark
