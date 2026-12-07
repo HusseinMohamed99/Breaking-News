@@ -1,6 +1,6 @@
+import 'package:breaking_news/modules/home/home_discovery_screen.dart';
 import 'package:breaking_news/modules/saved/saved_screen.dart';
 import 'package:breaking_news/modules/search/search_screen.dart';
-import 'package:breaking_news/shared/components/category_chip.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
 import 'package:breaking_news/shared/styles/press_colors.dart';
@@ -56,7 +56,7 @@ class NewsScreen extends StatelessWidget {
             ],
           ),
           body: switch (cubit.currentIndex) {
-            0 => _HomeFeedShell(cubit: cubit),
+            0 => HomeDiscoveryScreen(cubit: cubit),
             1 => const SearchScreen(showAppBar: false),
             _ => const SavedScreen(),
           },
@@ -67,48 +67,6 @@ class NewsScreen extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _HomeFeedShell extends StatelessWidget {
-  const _HomeFeedShell({required this.cubit});
-
-  final NewsCubit cubit;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = PressColors.of(context);
-
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: palette.background,
-            border: Border(
-              bottom: BorderSide(color: palette.rule, width: 1),
-            ),
-          ),
-          child: SizedBox(
-            height: 54,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              itemCount: cubit.title.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (context, index) => CategoryChip(
-                label: cubit.title[index],
-                isSelected: cubit.selectedCategoryIndex == index,
-                onTap: () => cubit.selectCategory(index),
-              ),
-            ),
-          ),
-        ),
-        Expanded(
-          child: cubit.screens[cubit.selectedCategoryIndex],
-        ),
-      ],
     );
   }
 }

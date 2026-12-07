@@ -75,6 +75,7 @@ class HeroCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     article.title ?? '',
+                    textDirection: detectArticleTextDirection(article.title),
                     style: PressTextStyles.headline(color: palette.ink),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

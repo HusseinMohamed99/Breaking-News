@@ -1,12 +1,15 @@
 import 'package:breaking_news/layout/news_app/news_layout.dart';
 import 'package:breaking_news/modules/onboarding/onboarding_screen.dart';
 import 'package:breaking_news/modules/saved/saved_screen.dart';
+import 'package:breaking_news/modules/search/search_screen.dart';
 import 'package:breaking_news/shared/components/widgets.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/l10n/arabic_localizations.dart';
 import 'package:breaking_news/shared/models/article.dart';
+import 'package:breaking_news/shared/models/source_info.dart';
 import 'package:breaking_news/shared/network/local/cache_helper.dart';
 import 'package:breaking_news/shared/network/remote/dio_helper.dart';
+import 'package:breaking_news/shared/network/remote/news_queries.dart';
 import 'package:breaking_news/shared/styles/press_colors.dart';
 import 'package:breaking_news/shared/styles/press_theme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -346,4 +349,276 @@ void main() {
       expect(find.byType(SavedScreen), findsOneWidget);
     });
   });
+
+  group('Discovery: sources parsing, section queries, timeAgo & search', () {
+    test('NewsApiClient.parseSources parses valid sources and skips invalid',
+        () {
+      final parsed = NewsApiClient.parseSources(<String, dynamic>{
+        'status': 'ok',
+        'sources': [
+          <String, dynamic>{
+            'id': 'argaam',
+            'name': 'Argaam',
+            'language': 'ar',
+            'country': 'sa',
+          },
+          <String, dynamic>{
+            'id': 'sabq',
+            'name': 'SABQ',
+            'language': 'ar',
+          },
+          <String, dynamic>{
+            'id': '',
+            'name': 'Missing Id',
+          },
+          'not-a-map',
+        ],
+      });
+
+      expect(parsed.length, 2);
+      expect(parsed[0].id, 'argaam');
+      expect(parsed[0].name, 'Argaam');
+      expect(parsed[0].language, 'ar');
+      expect(parsed[1].id, 'sabq');
+      expect(NewsApiClient.parseSources(<String, dynamic>{}), isEmpty);
+    });
+
+    test('NewsQueries keeps only >=10 Egypt categories and valid query lengths',
+        () {
+      final labels = NewsQueries.egyptCategories.map((c) => c.label).toList();
+      expect(labels, ['الكل', 'رياضة', 'صحة']);
+
+      for (final cat in NewsQueries.egyptCategories) {
+        expect(cat.probedTotalResults, greaterThanOrEqualTo(10));
+        expect(cat.query.length, lessThan(500));
+        expect(cat.query, contains('مصر'));
+      }
+      expect(NewsQueries.arabWorldQuery.length, lessThan(500));
+
+      final resolvedWorld = NewsQueries.resolveWorldSourceIds(const [
+        SourceInfo(id: 'cnn', name: 'CNN'),
+        SourceInfo(id: 'bbc-sport', name: 'BBC Sport'),
+        SourceInfo(id: 'bbc-news', name: 'BBC News'),
+        SourceInfo(id: 'associated-press', name: 'Associated Press'),
+        SourceInfo(id: 'al-jazeera-english', name: 'Al Jazeera English'),
+      ]);
+      expect(
+        resolvedWorld,
+        ['bbc-news', 'associated-press', 'al-jazeera-english', 'cnn'],
+      );
+    });
+
+    test('formatArabicTimeAgo handles singular, dual, 3-10, and 11+ forms', () {
+      final now = DateTime.utc(2026, 12, 7, 12, 0);
+      expect(
+        formatArabicTimeAgo(DateTime.utc(2026, 12, 7, 11, 50), now: now),
+        'منذ 10 دقائق',
+      );
+      expect(
+        formatArabicTimeAgo(DateTime.utc(2026, 12, 7, 11, 45), now: now),
+        'منذ 15 دقيقة',
+      );
+      expect(
+        formatArabicTimeAgo(DateTime.utc(2026, 12, 7, 11, 0), now: now),
+        'منذ ساعة',
+      );
+      expect(
+        formatArabicTimeAgo(DateTime.utc(2026, 12, 7, 7, 0), now: now),
+        'منذ 5 ساعات',
+      );
+      expect(
+        formatArabicTimeAgo(DateTime.utc(2026, 12, 7, 0, 0), now: now),
+        'منذ 12 ساعة',
+      );
+      expect(
+        formatArabicTimeAgo(DateTime.utc(2026, 12, 6, 12, 0), now: now),
+        'منذ يوم',
+      );
+      expect(
+        formatArabicTimeAgo(DateTime.utc(2026, 12, 2, 12, 0), now: now),
+        'منذ 5 أيام',
+      );
+      expect(
+        formatArabicTimeAgo(DateTime.utc(2026, 11, 23, 12, 0), now: now),
+        'منذ 14 يوماً',
+      );
+    });
+
+    test('detectArticleTextDirection matches Arabic vs English headlines', () {
+      expect(detectArticleTextDirection('خبر عاجل في القاهرة'), TextDirection.rtl);
+      expect(
+        detectArticleTextDirection('BBC News: Global summit opens'),
+        TextDirection.ltr,
+      );
+      expect(detectArticleTextDirection(''), TextDirection.rtl);
+    });
+
+    testWidgets(
+        'SearchScreen toggles language and caps/clears recent searches in SharedPreferences',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await CacheHelper.init();
+      final fakeClient = _FakeNewsApiClient();
+      final cubit = NewsCubit(apiClient: fakeClient);
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: MaterialApp(
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar')],
+            localizationsDelegates: ArabicLocalizations.delegates,
+            theme: PressTheme.light,
+            home: const SearchScreen(),
+          ),
+        ),
+      );
+
+      for (final q in ['ك1', 'ك2', 'ك3', 'ك4', 'ك5', 'ك6']) {
+        await cubit.runImmediateSearch(q);
+      }
+      await tester.pump();
+
+      expect(fakeClient.lastSearchLanguage, 'ar');
+      expect(cubit.recentSearches, ['ك6', 'ك5', 'ك4', 'ك3', 'ك2']);
+      expect(
+        CacheHelper.getStringList(key: NewsCubit.recentSearchesKey),
+        ['ك6', 'ك5', 'ك4', 'ك3', 'ك2'],
+      );
+
+      await tester.tap(find.text('كل اللغات'));
+      await tester.pump();
+      expect(cubit.searchArabicOnly, isFalse);
+
+      await cubit.runImmediateSearch('Cairo');
+      expect(fakeClient.lastSearchLanguage, isNull);
+
+      await tester.enterText(find.byType(TextFormField), '');
+      await tester.pump();
+      expect(find.text('عمليات البحث الأخيرة'), findsOneWidget);
+      expect(find.text('مسح الكل'), findsOneWidget);
+
+      await tester.tap(find.text('مسح الكل'));
+      await tester.pump();
+      expect(cubit.recentSearches, isEmpty);
+      expect(find.text('ابحث في الأخبار العربية والعالمية.'), findsOneWidget);
+    });
+
+    testWidgets(
+        'HomeDiscoveryScreen switches Egypt / Arab World / World and filters by source',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await CacheHelper.init();
+      final fakeClient = _FakeNewsApiClient();
+      final cubit = NewsCubit(apiClient: fakeClient)..loadEgyptFeed();
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: MaterialApp(
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar')],
+            localizationsDelegates: ArabicLocalizations.delegates,
+            theme: PressTheme.light,
+            home: const NewsScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('مصر'), findsOneWidget);
+      expect(find.text('العالم العربي'), findsOneWidget);
+      expect(find.text('العالم'), findsOneWidget);
+      expect(find.text('خبر مصري'), findsWidgets);
+
+      await tester.tap(find.text('العالم العربي'));
+      await tester.pumpAndSettle();
+      expect(find.text('Argaam'), findsOneWidget);
+      expect(find.text('خبر عربي'), findsWidgets);
+
+      await tester.tap(find.text('Argaam'));
+      await tester.pumpAndSettle();
+      expect(fakeClient.lastSourceFilter, ['argaam']);
+      expect(find.text('خبر من أرقام'), findsWidgets);
+
+      await tester.tap(find.text('العالم'));
+      await tester.pumpAndSettle();
+      expect(find.text('World breaking headline'), findsWidgets);
+    });
+  });
+}
+
+class _FakeNewsApiClient extends NewsApiClient {
+  String? lastSearchLanguage;
+  List<String>? lastSourceFilter;
+
+  @override
+  Future<List<Article>> getEverything({
+    required String query,
+    String? language = 'ar',
+    String sortBy = 'publishedAt',
+  }) async {
+    lastSearchLanguage = language;
+    if (query.startsWith('السعودية')) {
+      return const [
+        Article(
+          source: Source(id: 'arab', name: 'العربية'),
+          title: 'خبر عربي',
+        ),
+      ];
+    }
+    if (query.startsWith('مصر')) {
+      return const [
+        Article(
+          source: Source(id: 'eg', name: 'الأهرام'),
+          title: 'خبر مصري',
+        ),
+      ];
+    }
+    return [
+      Article(
+        source: const Source(id: 'search', name: 'بحث'),
+        title: 'نتيجة: $query',
+      ),
+    ];
+  }
+
+  @override
+  Future<List<SourceInfo>> getSources({required String language}) async {
+    if (language == 'ar') {
+      return const [
+        SourceInfo(id: 'argaam', name: 'Argaam', language: 'ar'),
+        SourceInfo(id: 'sabq', name: 'SABQ', language: 'ar'),
+      ];
+    }
+    return const [
+      SourceInfo(id: 'bbc-news', name: 'BBC News', language: 'en'),
+      SourceInfo(
+        id: 'associated-press',
+        name: 'Associated Press',
+        language: 'en',
+      ),
+    ];
+  }
+
+  @override
+  Future<List<Article>> getTopHeadlinesBySources(
+    List<String> sourceIds,
+  ) async {
+    lastSourceFilter = sourceIds;
+    if (sourceIds.contains('argaam')) {
+      return const [
+        Article(
+          source: Source(id: 'argaam', name: 'Argaam'),
+          title: 'خبر من أرقام',
+        ),
+      ];
+    }
+    return const [
+      Article(
+        source: Source(id: 'bbc-news', name: 'BBC News'),
+        title: 'World breaking headline',
+      ),
+    ];
+  }
 }

@@ -62,6 +62,8 @@ class NewsCard extends StatelessWidget {
                     children: [
                       Text(
                         article.title ?? '',
+                        textDirection:
+                            detectArticleTextDirection(article.title),
                         style: PressTextStyles.title(color: palette.ink),
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,

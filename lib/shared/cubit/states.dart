@@ -6,6 +6,41 @@ class NewsBottomNavState extends NewsStates {}
 
 class NewsCategoryChangeState extends NewsStates {}
 
+class NewsSectionChangeState extends NewsStates {}
+
+class NewsEgyptLoadingState extends NewsStates {}
+
+class NewsEgyptSuccessState extends NewsStates {}
+
+class NewsEgyptErrorState extends NewsStates {
+  final String error;
+  NewsEgyptErrorState(this.error);
+}
+
+class NewsArabWorldLoadingState extends NewsStates {}
+
+class NewsArabWorldSuccessState extends NewsStates {}
+
+class NewsArabWorldErrorState extends NewsStates {
+  final String error;
+  NewsArabWorldErrorState(this.error);
+}
+
+class NewsArabSourcesSuccessState extends NewsStates {}
+
+class NewsWorldLoadingState extends NewsStates {}
+
+class NewsWorldSuccessState extends NewsStates {}
+
+class NewsWorldErrorState extends NewsStates {
+  final String error;
+  NewsWorldErrorState(this.error);
+}
+
+class NewsSearchConfigChangedState extends NewsStates {}
+
+class NewsRecentSearchesChangedState extends NewsStates {}
+
 class NewsGetBusinessSuccessState extends NewsStates {}
 
 class NewsGetBusinessLoadingState extends NewsStates {}

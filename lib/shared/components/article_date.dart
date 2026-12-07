@@ -1,5 +1,9 @@
+import 'dart:ui' show TextDirection;
+
 /// Formats an article's [publishedAt] timestamp into concise Modern Standard
-/// Arabic relative time (or an ISO date fallback when older than a week).
+/// Arabic relative time with proper singular, dual (`2`), plural (`3..10`),
+/// and singular-accusative (`11+`) noun forms, falling back to `YYYY-MM-DD`
+/// after 30 days.
 String formatArabicTimeAgo(DateTime? date, {DateTime? now}) {
   if (date == null) return '';
   final reference = (now ?? DateTime.now()).toUtc();
@@ -23,11 +27,12 @@ String formatArabicTimeAgo(DateTime? date, {DateTime? now}) {
     if (h <= 10) return 'منذ $h ساعات';
     return 'منذ $h ساعة';
   }
-  if (diff.inDays < 7) {
+  if (diff.inDays <= 30) {
     final d = diff.inDays;
     if (d == 1) return 'منذ يوم';
     if (d == 2) return 'منذ يومين';
-    return 'منذ $d أيام';
+    if (d <= 10) return 'منذ $d أيام';
+    return 'منذ $d يوماً';
   }
   return target.toLocal().toString().substring(0, 10);
 }
@@ -40,4 +45,17 @@ String formatArticleMeta({String? sourceName, DateTime? publishedAt}) {
     return '$source • $timeAgo';
   }
   return source.isNotEmpty ? source : timeAgo;
+}
+
+final RegExp _arabicChars = RegExp(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]');
+final RegExp _latinChars = RegExp(r'[A-Za-z]');
+
+/// Detects headline reading direction from article text so English headlines
+/// in the World section (or mixed search) lay out LTR inside the RTL app.
+TextDirection detectArticleTextDirection(String? text) {
+  final value = text?.trim() ?? '';
+  if (value.isEmpty) return TextDirection.rtl;
+  if (_arabicChars.hasMatch(value)) return TextDirection.rtl;
+  if (_latinChars.hasMatch(value)) return TextDirection.ltr;
+  return TextDirection.rtl;
 }
