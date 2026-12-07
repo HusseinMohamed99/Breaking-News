@@ -4,6 +4,8 @@ class NewsInitialState extends NewsStates {}
 
 class NewsBottomNavState extends NewsStates {}
 
+class NewsCategoryChangeState extends NewsStates {}
+
 class NewsGetBusinessSuccessState extends NewsStates {}
 
 class NewsGetBusinessLoadingState extends NewsStates {}

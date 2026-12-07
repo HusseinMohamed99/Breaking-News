@@ -1,5 +1,6 @@
 import 'package:breaking_news/bloc_observer.dart';
 import 'package:breaking_news/layout/news_app/news_layout.dart';
+import 'package:breaking_news/modules/onboarding/onboarding_screen.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
 import 'package:breaking_news/shared/enum/enum.dart';
@@ -18,16 +19,20 @@ void main() async {
   await CacheHelper.init();
 
   bool? isDark = CacheHelper.getBoolean(key: 'isDark');
+  final bool onboardingDone =
+      CacheHelper.getBoolean(key: onboardingDoneKey) ?? false;
 
-  runApp(MyApp(isDark: isDark));
+  runApp(MyApp(isDark: isDark, showOnboarding: !onboardingDone));
 }
 
 class MyApp extends StatelessWidget {
   final bool? isDark;
+  final bool showOnboarding;
 
   const MyApp({
     super.key,
     this.isDark,
+    this.showOnboarding = false,
   });
 
   @override
@@ -67,7 +72,9 @@ class MyApp extends StatelessWidget {
                 themeMode: NewsCubit.get(context).isDark
                     ? ThemeMode.dark
                     : ThemeMode.light,
-                home: const NewsScreen(),
+                home: showOnboarding
+                    ? const OnboardingScreen()
+                    : const NewsScreen(),
               );
             },
           );

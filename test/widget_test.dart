@@ -1,12 +1,19 @@
+import 'package:breaking_news/layout/news_app/news_layout.dart';
+import 'package:breaking_news/modules/onboarding/onboarding_screen.dart';
+import 'package:breaking_news/modules/saved/saved_screen.dart';
 import 'package:breaking_news/shared/components/widgets.dart';
+import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/l10n/arabic_localizations.dart';
 import 'package:breaking_news/shared/models/article.dart';
+import 'package:breaking_news/shared/network/local/cache_helper.dart';
 import 'package:breaking_news/shared/network/remote/dio_helper.dart';
 import 'package:breaking_news/shared/styles/press_colors.dart';
 import 'package:breaking_news/shared/styles/press_theme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('Article.fromJson', () {
@@ -241,6 +248,102 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(resolvedDirection, TextDirection.rtl);
       expect(materialLoc, isNotNull);
+    });
+  });
+
+  group('Onboarding & 3-tab Arabic navigation shell', () {
+    testWidgets(
+        'OnboardingScreen renders 3 Arabic pages and saves onboarding_done on completion',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await CacheHelper.init();
+      var finished = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar')],
+          localizationsDelegates: ArabicLocalizations.delegates,
+          theme: PressTheme.light,
+          home: OnboardingScreen(
+            onFinished: () => finished = true,
+          ),
+        ),
+      );
+
+      expect(find.text('أخبار مصر أولاً'), findsOneWidget);
+      expect(find.text('تخطي'), findsOneWidget);
+      expect(find.text('التالي'), findsOneWidget);
+
+      await tester.tap(find.text('التالي'));
+      await tester.pumpAndSettle();
+      expect(find.text('العالم العربي وما بعده'), findsOneWidget);
+
+      await tester.tap(find.text('التالي'));
+      await tester.pumpAndSettle();
+      expect(find.text('احفظ وشارك'), findsOneWidget);
+      expect(find.text('ابدأ الآن'), findsOneWidget);
+
+      await tester.tap(find.text('ابدأ الآن'));
+      await tester.pumpAndSettle();
+      expect(finished, isTrue);
+      expect(CacheHelper.getBoolean(key: onboardingDoneKey), isTrue);
+    });
+
+    testWidgets('OnboardingScreen Skip button persists onboarding_done',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await CacheHelper.init();
+      var finished = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar')],
+          localizationsDelegates: ArabicLocalizations.delegates,
+          theme: PressTheme.light,
+          home: OnboardingScreen(
+            onFinished: () => finished = true,
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('تخطي'));
+      await tester.pumpAndSettle();
+      expect(finished, isTrue);
+      expect(CacheHelper.getBoolean(key: onboardingDoneKey), isTrue);
+    });
+
+    testWidgets('NewsScreen shows Press masthead and Home/Search/Saved tabs',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await CacheHelper.init();
+
+      await tester.pumpWidget(
+        BlocProvider(
+          create: (_) => NewsCubit(),
+          child: MaterialApp(
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar')],
+            localizationsDelegates: ArabicLocalizations.delegates,
+            theme: PressTheme.light,
+            home: const NewsScreen(),
+          ),
+        ),
+      );
+
+      expect(find.text('أخبار عاجلة'), findsOneWidget);
+      expect(find.text('الرئيسية'), findsOneWidget);
+      expect(find.text('بحث'), findsOneWidget);
+      expect(find.text('المحفوظات'), findsOneWidget);
+
+      await tester.tap(find.text('بحث'));
+      await tester.pump();
+      expect(find.text('ابحث عن الأخبار'), findsOneWidget);
+
+      await tester.tap(find.text('المحفوظات'));
+      await tester.pump();
+      expect(find.byType(SavedScreen), findsOneWidget);
     });
   });
 }

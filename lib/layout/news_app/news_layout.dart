@@ -1,5 +1,6 @@
+import 'package:breaking_news/modules/saved/saved_screen.dart';
 import 'package:breaking_news/modules/search/search_screen.dart';
-import 'package:breaking_news/shared/components/navigator.dart';
+import 'package:breaking_news/shared/components/category_chip.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
 import 'package:breaking_news/shared/styles/press_colors.dart';
@@ -33,25 +34,12 @@ class NewsScreen extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  cubit.currentIndex == 0
-                      ? 'أخبار عاجلة'
-                      : cubit.title[cubit.currentIndex],
+                  'أخبار عاجلة',
                   style: PressTextStyles.headline(color: palette.ink),
                 ),
               ],
             ),
             actions: [
-              IconButton(
-                tooltip: 'بحث',
-                onPressed: () {
-                  navigateTo(context, const SearchScreen());
-                },
-                icon: Icon(
-                  Icons.search,
-                  size: 24,
-                  color: palette.ink,
-                ),
-              ),
               IconButton(
                 tooltip: 'تبديل المظهر',
                 onPressed: () {
@@ -67,16 +55,60 @@ class NewsScreen extends StatelessWidget {
               ),
             ],
           ),
-          body: cubit.screens[cubit.currentIndex],
+          body: switch (cubit.currentIndex) {
+            0 => _HomeFeedShell(cubit: cubit),
+            1 => const SearchScreen(showAppBar: false),
+            _ => const SavedScreen(),
+          },
           bottomNavigationBar: BottomNavigationBar(
             items: cubit.bottomItems,
             currentIndex: cubit.currentIndex,
-            onTap: (index) {
-              cubit.changeBottomNavBar(index);
-            },
+            onTap: cubit.changeBottomNavBar,
           ),
         );
       },
+    );
+  }
+}
+
+class _HomeFeedShell extends StatelessWidget {
+  const _HomeFeedShell({required this.cubit});
+
+  final NewsCubit cubit;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PressColors.of(context);
+
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: palette.background,
+            border: Border(
+              bottom: BorderSide(color: palette.rule, width: 1),
+            ),
+          ),
+          child: SizedBox(
+            height: 54,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              itemCount: cubit.title.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, index) => CategoryChip(
+                label: cubit.title[index],
+                isSelected: cubit.selectedCategoryIndex == index,
+                onTap: () => cubit.selectCategory(index),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: cubit.screens[cubit.selectedCategoryIndex],
+        ),
+      ],
     );
   }
 }
