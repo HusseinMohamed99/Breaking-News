@@ -3,6 +3,7 @@
 /// Every field is nullable: the API may omit or null any of them, so parsing
 /// never throws on missing data. [Article.publishedAt] is parsed with
 /// [DateTime.tryParse] and stays `null` for absent or malformed values.
+library;
 
 class Source {
   const Source({this.id, this.name});
