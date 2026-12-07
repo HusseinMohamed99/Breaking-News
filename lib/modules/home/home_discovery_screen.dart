@@ -1,4 +1,3 @@
-import 'package:breaking_news/shared/components/category_chip.dart';
 import 'package:breaking_news/shared/components/widgets.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/network/remote/news_queries.dart';
