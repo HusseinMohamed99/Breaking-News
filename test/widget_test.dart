@@ -1,5 +1,11 @@
+import 'package:breaking_news/shared/components/widgets.dart';
+import 'package:breaking_news/shared/l10n/arabic_localizations.dart';
 import 'package:breaking_news/shared/models/article.dart';
 import 'package:breaking_news/shared/network/remote/dio_helper.dart';
+import 'package:breaking_news/shared/styles/press_colors.dart';
+import 'package:breaking_news/shared/styles/press_theme.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -88,6 +94,153 @@ void main() {
         client.search('flutter'),
         throwsA(isA<StateError>()),
       );
+    });
+  });
+
+  group('Press design system & Arabic RTL components', () {
+    Widget wrapRtl(Widget child, {ThemeData? theme}) {
+      return MaterialApp(
+        locale: const Locale('ar'),
+        theme: theme ?? PressTheme.light,
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(body: child),
+        ),
+      );
+    }
+
+    test('PressTheme light and dark use distinct Press color tokens', () {
+      expect(PressTheme.light.brightness, Brightness.light);
+      expect(PressTheme.light.scaffoldBackgroundColor, const Color(0xFFFAF8F3));
+      expect(PressTheme.light.colorScheme.onSurface, const Color(0xFF16130E));
+      expect(PressTheme.light.colorScheme.primary, const Color(0xFFC8102E));
+
+      expect(PressTheme.dark.brightness, Brightness.dark);
+      expect(PressTheme.dark.scaffoldBackgroundColor, const Color(0xFF101014));
+      expect(PressTheme.dark.colorScheme.surface, const Color(0xFF1A1A20));
+      expect(PressTheme.dark.colorScheme.onSurface, const Color(0xFFF2EFE9));
+      expect(PressTheme.dark.colorScheme.primary, const Color(0xFFE5484D));
+      expect(PressColors.light.background, isNot(PressColors.dark.background));
+    });
+
+    test('formatArabicTimeAgo formats relative Arabic timestamps', () {
+      final now = DateTime.utc(2026, 12, 7, 12, 0);
+      expect(formatArabicTimeAgo(null, now: now), '');
+      expect(
+        formatArabicTimeAgo(DateTime.utc(2026, 12, 7, 12, 0), now: now),
+        'الآن',
+      );
+      expect(
+        formatArabicTimeAgo(DateTime.utc(2026, 12, 7, 11, 59), now: now),
+        'منذ دقيقة',
+      );
+      expect(
+        formatArabicTimeAgo(DateTime.utc(2026, 12, 7, 11, 55), now: now),
+        'منذ 5 دقائق',
+      );
+      expect(
+        formatArabicTimeAgo(DateTime.utc(2026, 12, 7, 10, 0), now: now),
+        'منذ ساعتين',
+      );
+      expect(
+        formatArabicTimeAgo(DateTime.utc(2026, 12, 5, 12, 0), now: now),
+        'منذ يومين',
+      );
+    });
+
+    testWidgets('ArticleImage shows placeholder for null or empty URLs',
+        (tester) async {
+      await tester.pumpWidget(
+        wrapRtl(
+          const Column(
+            children: [
+              ArticleImage(imageUrl: null, width: 100, height: 80),
+              ArticleImage(imageUrl: '   ', width: 100, height: 80),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.byType(ArticleImagePlaceholder), findsNWidgets(2));
+      expect(find.byType(CachedNetworkImage), findsNothing);
+    });
+
+    testWidgets('ErrorState, EmptyState, CategoryChip, HeroCard, NewsCard render',
+        (tester) async {
+      var retried = false;
+      const article = Article(
+        source: Source(id: 'ahram', name: 'الأهرام'),
+        title: 'خبر تجريبي لاختبار التصميم العربي',
+        urlToImage: '',
+      );
+
+      await tester.pumpWidget(
+        wrapRtl(
+          SingleChildScrollView(
+            child: Column(
+              children: [
+                const SectionHeader(title: 'أبرز الأخبار'),
+                Row(
+                  children: [
+                    CategoryChip(
+                      label: 'عام',
+                      isSelected: true,
+                      onTap: () {},
+                    ),
+                    CategoryChip(
+                      label: 'رياضة',
+                      isSelected: false,
+                      onTap: () {},
+                    ),
+                  ],
+                ),
+                const HeroCard(article: article),
+                const NewsCard(article: article),
+                const EmptyState(),
+                ErrorState(
+                  details: 'خطأ في الشبكة',
+                  onRetry: () => retried = true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('أبرز الأخبار'), findsOneWidget);
+      expect(find.text('عاجل'), findsOneWidget);
+      expect(find.text('لا توجد أخبار حالياً.'), findsOneWidget);
+      expect(find.text('حدث خطأ أثناء تحميل الأخبار.'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('إعادة المحاولة'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('إعادة المحاولة'));
+      await tester.pump();
+      expect(retried, isTrue);
+    });
+    testWidgets('ArabicLocalizations sets RTL and provides MaterialLocalizations',
+        (tester) async {
+      TextDirection? resolvedDirection;
+      MaterialLocalizations? materialLoc;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar')],
+          localizationsDelegates: ArabicLocalizations.delegates,
+          home: Builder(
+            builder: (context) {
+              resolvedDirection = Directionality.of(context);
+              materialLoc = MaterialLocalizations.of(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(resolvedDirection, TextDirection.rtl);
+      expect(materialLoc, isNotNull);
     });
   });
 }

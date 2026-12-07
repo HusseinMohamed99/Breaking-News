@@ -1,11 +1,10 @@
 import 'package:breaking_news/shared/components/widgets.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
-import 'package:breaking_news/shared/styles/colors.dart';
+import 'package:breaking_news/shared/styles/press_colors.dart';
+import 'package:breaking_news/shared/styles/press_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -29,40 +28,43 @@ class _SearchScreenState extends State<SearchScreen> {
       listener: (context, state) {},
       builder: (context, state) {
         final cubit = NewsCubit.get(context);
+        final palette = PressColors.of(context);
+
         return Scaffold(
-          appBar: AppBar(),
+          appBar: AppBar(
+            title: Text(
+              'بحث',
+              style: PressTextStyles.headline(color: palette.ink),
+            ),
+          ),
           body: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.all(20.0).r,
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                 child: TextFormField(
                   controller: searchController,
                   keyboardType: TextInputType.text,
+                  style: PressTextStyles.body(color: palette.ink),
                   onChanged: (value) {
                     cubit.getSearch(value);
                   },
                   validator: (value) {
-                    if (value!.isEmpty) {
-                      return 'search must not be empty';
+                    if (value == null || value.isEmpty) {
+                      return 'يرجى إدخال كلمة للبحث';
                     }
                     return null;
                   },
                   decoration: InputDecoration(
-                      fillColor: AppMainColors.greyColor,
-                      filled: true,
-                      prefixIcon: Icon(
-                        Icons.search,
-                        color: Colors.white,
-                        size: 24.sp,
-                      ),
-                      label: const Text(
-                        'Search',
-                      ),
-                      labelStyle: GoogleFonts.roboto(
-                        fontSize: 20.sp,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      )),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      color: palette.inkSecondary,
+                      size: 22,
+                    ),
+                    labelText: 'ابحث عن الأخبار',
+                    labelStyle: PressTextStyles.body(
+                      color: palette.inkSecondary,
+                    ),
+                  ),
                 ),
               ),
               Expanded(

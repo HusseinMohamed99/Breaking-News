@@ -2,10 +2,10 @@ import 'package:breaking_news/modules/search/search_screen.dart';
 import 'package:breaking_news/shared/components/navigator.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
-import 'package:breaking_news/shared/styles/colors.dart';
+import 'package:breaking_news/shared/styles/press_colors.dart';
+import 'package:breaking_news/shared/styles/press_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class NewsScreen extends StatelessWidget {
   const NewsScreen({super.key});
@@ -15,41 +15,54 @@ class NewsScreen extends StatelessWidget {
     return BlocConsumer<NewsCubit, NewsStates>(
       listener: (context, state) => {},
       builder: (context, state) {
-        var cubit = NewsCubit.get(context);
+        final cubit = NewsCubit.get(context);
+        final palette = PressColors.of(context);
+
         return Scaffold(
           appBar: AppBar(
-            title: Text(
-              cubit.currentIndex == 0
-                  ? 'Breaking News'
-                  : cubit.title[cubit.currentIndex],
-              style: Theme.of(context).textTheme.bodyMedium,
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: palette.accent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  cubit.currentIndex == 0
+                      ? 'أخبار عاجلة'
+                      : cubit.title[cubit.currentIndex],
+                  style: PressTextStyles.headline(color: palette.ink),
+                ),
+              ],
             ),
             actions: [
               IconButton(
+                tooltip: 'بحث',
                 onPressed: () {
                   navigateTo(context, const SearchScreen());
                 },
                 icon: Icon(
                   Icons.search,
-                  size: 24.sp,
-                  color: cubit.isDark
-                      ? AppColorsLight.secondaryColor
-                      : AppMainColors.blueColor,
+                  size: 24,
+                  color: palette.ink,
                 ),
               ),
-              const SizedBox(
-                width: 30.0,
-              ),
               IconButton(
+                tooltip: 'تبديل المظهر',
                 onPressed: () {
                   NewsCubit.get(context).changeAppMode();
                 },
                 icon: Icon(
-                  Icons.brightness_4_outlined,
-                  size: 24.sp,
-                  color: cubit.isDark
-                      ? AppColorsLight.secondaryColor
-                      : AppMainColors.blueColor,
+                  cubit.isDark
+                      ? Icons.light_mode_outlined
+                      : Icons.dark_mode_outlined,
+                  size: 24,
+                  color: palette.ink,
                 ),
               ),
             ],

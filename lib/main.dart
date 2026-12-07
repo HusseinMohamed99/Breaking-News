@@ -3,6 +3,7 @@ import 'package:breaking_news/layout/news_app/news_layout.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
 import 'package:breaking_news/shared/enum/enum.dart';
+import 'package:breaking_news/shared/l10n/arabic_localizations.dart';
 import 'package:breaking_news/shared/network/local/cache_helper.dart';
 import 'package:breaking_news/shared/styles/themes.dart';
 import 'package:flutter/material.dart';
@@ -56,8 +57,11 @@ class MyApp extends StatelessWidget {
             splitScreenMode: true,
             builder: (context, child) {
               return MaterialApp(
-                title: 'Breaking News🗞️',
+                title: 'أخبار عاجلة',
                 debugShowCheckedModeBanner: false,
+                locale: const Locale('ar'),
+                supportedLocales: const [Locale('ar')],
+                localizationsDelegates: ArabicLocalizations.delegates,
                 theme: getThemeData[AppTheme.lightTheme],
                 darkTheme: getThemeData[AppTheme.darkTheme],
                 themeMode: NewsCubit.get(context).isDark

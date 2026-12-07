@@ -23,13 +23,13 @@ class NewsCubit extends Cubit<NewsStates> {
 
   int currentIndex = 0;
   List<String> title = [
-    'General',
-    'Sports',
-    'Business',
-    'Science',
-    'Technology',
-    'Health',
-    'Entertainment',
+    'عام',
+    'رياضة',
+    'اقتصاد',
+    'علوم',
+    'تكنولوجيا',
+    'صحة',
+    'ترفيه',
   ];
 
   List<BottomNavigationBarItem> bottomItems = [
@@ -37,43 +37,44 @@ class NewsCubit extends Cubit<NewsStates> {
       icon: Icon(
         Icons.home_outlined,
       ),
-      label: 'General',
+      label: 'عام',
     ),
     const BottomNavigationBarItem(
       icon: Icon(
         Icons.sports_basketball_sharp,
       ),
-      label: 'Sports',
+      label: 'رياضة',
     ),
     const BottomNavigationBarItem(
       icon: Icon(
         Icons.business,
       ),
-      label: 'Business',
+      label: 'اقتصاد',
     ),
     const BottomNavigationBarItem(
       icon: Icon(
         Icons.science_outlined,
       ),
-      label: 'Science',
+      label: 'علوم',
     ),
     const BottomNavigationBarItem(
       icon: Icon(
         Icons.laptop,
       ),
-      label: 'Technology',
+      label: 'تكنولوجيا',
     ),
     const BottomNavigationBarItem(
       icon: Icon(
         Icons.health_and_safety_outlined,
       ),
-      label: 'Health',
+      label: 'صحة',
     ),
     const BottomNavigationBarItem(
-        icon: Icon(
-          Icons.games_outlined,
-        ),
-        label: 'Entertainment'),
+      icon: Icon(
+        Icons.games_outlined,
+      ),
+      label: 'ترفيه',
+    ),
   ];
   List<Widget> screens = [
     const GeneralScreen(),
