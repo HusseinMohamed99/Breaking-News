@@ -42,4 +42,15 @@ class CacheHelper {
   }) {
     return sharedPreferences.remove(key);
   }
+
+  static List<String> getStringList({required String key}) {
+    return sharedPreferences.getStringList(key) ?? <String>[];
+  }
+
+  static Future<bool> putStringList({
+    required String key,
+    required List<String> value,
+  }) {
+    return sharedPreferences.setStringList(key, value);
+  }
 }
