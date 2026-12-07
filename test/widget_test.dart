@@ -1,4 +1,5 @@
 import 'package:breaking_news/shared/components/widgets.dart';
+import 'package:breaking_news/shared/l10n/arabic_localizations.dart';
 import 'package:breaking_news/shared/models/article.dart';
 import 'package:breaking_news/shared/network/remote/dio_helper.dart';
 import 'package:breaking_news/shared/styles/press_colors.dart';
@@ -216,6 +217,30 @@ void main() {
       await tester.tap(find.text('إعادة المحاولة'));
       await tester.pump();
       expect(retried, isTrue);
+    });
+    testWidgets('ArabicLocalizations sets RTL and provides MaterialLocalizations',
+        (tester) async {
+      TextDirection? resolvedDirection;
+      MaterialLocalizations? materialLoc;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar')],
+          localizationsDelegates: ArabicLocalizations.delegates,
+          home: Builder(
+            builder: (context) {
+              resolvedDirection = Directionality.of(context);
+              materialLoc = MaterialLocalizations.of(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(resolvedDirection, TextDirection.rtl);
+      expect(materialLoc, isNotNull);
     });
   });
 }
