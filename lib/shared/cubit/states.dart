@@ -41,6 +41,8 @@ class NewsSearchConfigChangedState extends NewsStates {}
 
 class NewsRecentSearchesChangedState extends NewsStates {}
 
+class NewsBookmarksChangedState extends NewsStates {}
+
 class NewsGetBusinessSuccessState extends NewsStates {}
 
 class NewsGetBusinessLoadingState extends NewsStates {}

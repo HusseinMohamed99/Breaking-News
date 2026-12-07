@@ -71,6 +71,15 @@ class Article {
   /// actually load. The API sometimes returns `null` or an empty string.
   bool get hasImage => urlToImage != null && urlToImage!.isNotEmpty;
 
+  /// Stable identifier used for local bookmark deduplication and lookup.
+  String get bookmarkKey {
+    final trimmedUrl = url?.trim();
+    if (trimmedUrl != null && trimmedUrl.isNotEmpty) {
+      return trimmedUrl;
+    }
+    return '${title?.trim() ?? ''}|${publishedAt?.toIso8601String() ?? ''}';
+  }
+
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'source': source?.toJson(),
