@@ -248,9 +248,7 @@ class _DlwaqtiHomeHeader extends StatelessWidget {
           _CircularHeaderButton(
             tooltip: 'تبديل المظهر',
             onTap: onToggleTheme,
-            icon: isDark
-                ? Icons.light_mode_outlined
-                : Icons.dark_mode_outlined,
+            icon: isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
           ),
           const SizedBox(width: 10),
           _CircularHeaderButton(

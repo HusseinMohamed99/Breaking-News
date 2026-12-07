@@ -106,8 +106,9 @@ Widget articleBuilder(
   }
 
   final useEditorial = showHeroAndRail && !isSearch;
-  final topNowArticles =
-      useEditorial && list.length > 1 ? list.skip(1).take(3).toList() : <Article>[];
+  final topNowArticles = useEditorial && list.length > 1
+      ? list.skip(1).take(3).toList()
+      : <Article>[];
   final latestArticles =
       useEditorial && list.length > 4 ? list.sublist(4) : list;
   final latestHeaderKey = GlobalKey();

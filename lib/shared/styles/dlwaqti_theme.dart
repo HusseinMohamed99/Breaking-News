@@ -70,8 +70,7 @@ class DlwaqtiTheme {
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: palette.background,
           statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-          statusBarIconBrightness:
-              isDark ? Brightness.light : Brightness.dark,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
         ),
         titleTextStyle: DlwaqtiTextStyles.sectionTitle(color: palette.ink),
         iconTheme: IconThemeData(color: palette.ink),

@@ -49,8 +49,7 @@ class SavedScreen extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                         child: Text(
                           'المقالات المحفوظة',
-                          style:
-                              DlwaqtiTextStyles.wordmark(color: palette.ink),
+                          style: DlwaqtiTextStyles.wordmark(color: palette.ink),
                         ),
                       ),
                     ),

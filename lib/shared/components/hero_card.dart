@@ -46,9 +46,8 @@ class HeroCard extends StatelessWidget {
       description: article.description,
       content: article.content,
     );
-    final metaLine = sourceAndTime.isNotEmpty
-        ? '$sourceAndTime • $readTime'
-        : readTime;
+    final metaLine =
+        sourceAndTime.isNotEmpty ? '$sourceAndTime • $readTime' : readTime;
 
     return Container(
       height: 272,

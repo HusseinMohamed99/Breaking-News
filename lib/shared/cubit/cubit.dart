@@ -108,8 +108,7 @@ class NewsCubit extends Cubit<NewsStates> {
   List<SourceInfo> arabSources = <SourceInfo>[];
   String? selectedArabSourceId;
   List<Article> _arabWorldArticles = <Article>[];
-  final Map<String, List<Article>> _arabSourceFeeds =
-      <String, List<Article>>{};
+  final Map<String, List<Article>> _arabSourceFeeds = <String, List<Article>>{};
   bool isArabWorldLoading = false;
   String? arabWorldError;
 
@@ -552,7 +551,8 @@ class NewsCubit extends Cubit<NewsStates> {
     final existingIndex =
         savedArticles.indexWhere((item) => item.bookmarkKey == key);
     if (existingIndex >= 0) {
-      savedArticles = List<Article>.from(savedArticles)..removeAt(existingIndex);
+      savedArticles = List<Article>.from(savedArticles)
+        ..removeAt(existingIndex);
     } else {
       savedArticles = <Article>[article, ...savedArticles];
     }

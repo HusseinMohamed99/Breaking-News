@@ -85,9 +85,8 @@ class _FloatingNavPill extends StatelessWidget {
           children: List.generate(_items.length, (index) {
             final item = _items[index];
             final active = currentIndex == index;
-            final itemColor = active
-                ? palette.amber
-                : Colors.white.withValues(alpha: 0.55);
+            final itemColor =
+                active ? palette.amber : Colors.white.withValues(alpha: 0.55);
 
             return Expanded(
               child: InkWell(

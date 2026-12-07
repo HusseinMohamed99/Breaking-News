@@ -171,7 +171,8 @@ class ArticleDetailScreen extends StatelessWidget {
                         SourceAvatar(sourceName: sourceName),
                         Text(
                           sourceName,
-                          style: DlwaqtiTextStyles.boldLabel(color: palette.ink),
+                          style:
+                              DlwaqtiTextStyles.boldLabel(color: palette.ink),
                         ),
                       ],
                       if (timeAgo.isNotEmpty)
@@ -238,8 +239,7 @@ class ArticleDetailScreen extends StatelessWidget {
                                     ? Icons.bookmark_rounded
                                     : Icons.bookmark_border_rounded,
                                 size: 18,
-                                color:
-                                    saved ? palette.primary : palette.ink,
+                                color: saved ? palette.primary : palette.ink,
                               ),
                               label: Text(saved ? 'محفوظ' : 'حفظ'),
                             );
