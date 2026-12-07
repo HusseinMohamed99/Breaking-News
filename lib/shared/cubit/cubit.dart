@@ -9,20 +9,30 @@ import 'package:breaking_news/modules/sports/sports_screen.dart';
 import 'package:breaking_news/modules/technology/technology_screen.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
 import 'package:breaking_news/shared/models/article.dart';
+import 'package:breaking_news/shared/models/source_info.dart';
 import 'package:breaking_news/shared/network/local/cache_helper.dart';
 import 'package:breaking_news/shared/network/remote/dio_helper.dart';
+import 'package:breaking_news/shared/network/remote/news_queries.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class NewsCubit extends Cubit<NewsStates> {
-  NewsCubit() : super(NewsInitialState());
+  NewsCubit({NewsApiClient? apiClient})
+      : _apiClient = apiClient ?? NewsApiClient(),
+        recentSearches = CacheHelper.getStringList(key: recentSearchesKey),
+        super(NewsInitialState());
 
-  static NewsCubit get(context) => BlocProvider.of(context);
+  static NewsCubit get(BuildContext context) => BlocProvider.of(context);
 
-  final NewsApiClient _apiClient = NewsApiClient();
+  static const String recentSearchesKey = 'recent_searches';
+  static const int maxRecentSearches = 5;
+
+  final NewsApiClient _apiClient;
 
   int currentIndex = 0;
   int selectedCategoryIndex = 0;
+  NewsSection currentSection = NewsSection.egypt;
+  int selectedEgyptCategoryIndex = 0;
 
   List<String> title = [
     'عام',
@@ -78,9 +88,197 @@ class NewsCubit extends Cubit<NewsStates> {
     emit(NewsCategoryChangeState());
   }
 
+  // --- Discovery sections (Egypt / Arab World / World) ---
+
+  final Map<String, List<Article>> _egyptFeeds = <String, List<Article>>{};
+  bool isEgyptLoading = false;
+  String? egyptError;
+
+  EgyptCategoryFilter get activeEgyptCategory =>
+      NewsQueries.egyptCategories[selectedEgyptCategoryIndex];
+
+  List<Article> get egyptArticles =>
+      _egyptFeeds[activeEgyptCategory.key] ?? const <Article>[];
+
+  List<SourceInfo> arabSources = <SourceInfo>[];
+  String? selectedArabSourceId;
+  List<Article> _arabWorldArticles = <Article>[];
+  final Map<String, List<Article>> _arabSourceFeeds =
+      <String, List<Article>>{};
+  bool isArabWorldLoading = false;
+  String? arabWorldError;
+
+  List<Article> get activeArabArticles => selectedArabSourceId == null
+      ? _arabWorldArticles
+      : (_arabSourceFeeds[selectedArabSourceId!] ?? const <Article>[]);
+
+  List<String> worldSourceIds = <String>[];
+  List<Article> worldArticles = <Article>[];
+  bool isWorldLoading = false;
+  String? worldError;
+
+  void selectSection(NewsSection section) {
+    if (currentSection == section) return;
+    currentSection = section;
+    emit(NewsSectionChangeState());
+
+    switch (section) {
+      case NewsSection.egypt:
+        unawaited(loadEgyptFeed());
+      case NewsSection.arabWorld:
+        unawaited(loadArabSources());
+        unawaited(loadArabWorldFeed());
+      case NewsSection.world:
+        unawaited(loadWorldFeed());
+    }
+  }
+
+  void selectEgyptCategory(int index) {
+    if (index < 0 || index >= NewsQueries.egyptCategories.length) return;
+    selectedEgyptCategoryIndex = index;
+    egyptError = null;
+    emit(NewsCategoryChangeState());
+    unawaited(loadEgyptFeed());
+  }
+
+  Future<void> loadEgyptFeed({bool forceRefresh = false}) async {
+    final category = activeEgyptCategory;
+    final cached = _egyptFeeds[category.key];
+    if (!forceRefresh && cached != null) {
+      egyptError = null;
+      emit(NewsEgyptSuccessState());
+      return;
+    }
+
+    isEgyptLoading = true;
+    egyptError = null;
+    emit(NewsEgyptLoadingState());
+
+    try {
+      final articles = await _apiClient.getEverything(
+        query: category.query,
+        language: 'ar',
+        sortBy: 'publishedAt',
+      );
+      if (isClosed) return;
+      _egyptFeeds[category.key] = articles;
+      isEgyptLoading = false;
+      egyptError = null;
+      emit(NewsEgyptSuccessState());
+    } catch (error) {
+      if (isClosed) return;
+      isEgyptLoading = false;
+      egyptError = error.toString();
+      emit(NewsEgyptErrorState(error.toString()));
+    }
+  }
+
+  Future<void> loadArabSources({bool forceRefresh = false}) async {
+    if (!forceRefresh && arabSources.isNotEmpty) return;
+    try {
+      final sources = await _apiClient.getSources(language: 'ar');
+      if (isClosed) return;
+      arabSources = sources;
+      emit(NewsArabSourcesSuccessState());
+    } catch (_) {
+      // Non-fatal: the Arab World feed still works via `everything`.
+    }
+  }
+
+  void selectArabSource(String? sourceId) {
+    selectedArabSourceId = sourceId;
+    arabWorldError = null;
+    emit(NewsSectionChangeState());
+    unawaited(loadArabWorldFeed());
+  }
+
+  Future<void> loadArabWorldFeed({bool forceRefresh = false}) async {
+    final sourceId = selectedArabSourceId;
+    if (!forceRefresh) {
+      if (sourceId == null && _arabWorldArticles.isNotEmpty) {
+        arabWorldError = null;
+        emit(NewsArabWorldSuccessState());
+        return;
+      }
+      if (sourceId != null && _arabSourceFeeds.containsKey(sourceId)) {
+        arabWorldError = null;
+        emit(NewsArabWorldSuccessState());
+        return;
+      }
+    }
+
+    isArabWorldLoading = true;
+    arabWorldError = null;
+    emit(NewsArabWorldLoadingState());
+
+    try {
+      final List<Article> articles;
+      if (sourceId == null) {
+        articles = await _apiClient.getEverything(
+          query: NewsQueries.arabWorldQuery,
+          language: 'ar',
+          sortBy: 'publishedAt',
+        );
+        if (isClosed) return;
+        _arabWorldArticles = articles;
+      } else {
+        articles = await _apiClient.getTopHeadlinesBySources([sourceId]);
+        if (isClosed) return;
+        _arabSourceFeeds[sourceId] = articles;
+      }
+      isArabWorldLoading = false;
+      arabWorldError = null;
+      emit(NewsArabWorldSuccessState());
+    } catch (error) {
+      if (isClosed) return;
+      isArabWorldLoading = false;
+      arabWorldError = error.toString();
+      emit(NewsArabWorldErrorState(error.toString()));
+    }
+  }
+
+  Future<void> loadWorldFeed({bool forceRefresh = false}) async {
+    if (!forceRefresh && worldArticles.isNotEmpty) {
+      worldError = null;
+      emit(NewsWorldSuccessState());
+      return;
+    }
+
+    isWorldLoading = true;
+    worldError = null;
+    emit(NewsWorldLoadingState());
+
+    try {
+      if (worldSourceIds.isEmpty || forceRefresh) {
+        final enSources = await _apiClient.getSources(language: 'en');
+        if (isClosed) return;
+        worldSourceIds = NewsQueries.resolveWorldSourceIds(enSources);
+      }
+      if (worldSourceIds.isEmpty) {
+        worldArticles = <Article>[];
+        isWorldLoading = false;
+        worldError = null;
+        emit(NewsWorldSuccessState());
+        return;
+      }
+      final articles =
+          await _apiClient.getTopHeadlinesBySources(worldSourceIds);
+      if (isClosed) return;
+      worldArticles = articles;
+      isWorldLoading = false;
+      worldError = null;
+      emit(NewsWorldSuccessState());
+    } catch (error) {
+      if (isClosed) return;
+      isWorldLoading = false;
+      worldError = error.toString();
+      emit(NewsWorldErrorState(error.toString()));
+    }
+  }
+
+  // --- Legacy category fields kept compatible ---
+
   /// Last error message per key (`general`, `sports`, ... `search`).
-  /// `null` means the last fetch for that key succeeded (or never ran).
-  /// Screens read this to show an error state with a retry button.
   final Map<String, String?> errors = <String, String?>{};
 
   List<Article> general = [];
@@ -94,12 +292,6 @@ class NewsCubit extends Cubit<NewsStates> {
 
   Timer? _searchDebounce;
 
-  /// Single generic fetch backing every category method.
-  ///
-  /// An empty response is a valid empty list, never a crash: no code here
-  /// (or in the UI) indexes into a list without checking it first.
-  /// Already-loaded categories are returned from cache unless
-  /// [forceRefresh] is `true` (used by the retry button).
   Future<void> _fetchCategory({
     required String key,
     required List<Article> current,
@@ -109,9 +301,19 @@ class NewsCubit extends Cubit<NewsStates> {
     required void Function(List<Article> articles) assign,
     bool forceRefresh = false,
   }) async {
-    emit(loadingState);
     if (!forceRefresh && current.isNotEmpty) {
+      errors[key] = null;
       emit(successState);
+      return;
+    }
+    emit(loadingState);
+    if (NewsApiClient.apiKey.isEmpty) {
+      final error = StateError(
+        'NEWS_API_KEY is missing. Run the app with '
+        '--dart-define=NEWS_API_KEY=<your NewsAPI key>.',
+      );
+      errors[key] = error.toString();
+      emit(errorState(error.toString()));
       return;
     }
     try {
@@ -128,15 +330,7 @@ class NewsCubit extends Cubit<NewsStates> {
   }
 
   void getGeneral({bool forceRefresh = false}) {
-    unawaited(_fetchCategory(
-      key: 'general',
-      current: general,
-      loadingState: NewsGetGeneralLoadingState(),
-      successState: NewsGetGeneralSuccessState(),
-      errorState: (error) => NewsGetGeneralErrorState(error),
-      assign: (articles) => general = articles,
-      forceRefresh: forceRefresh,
-    ));
+    unawaited(loadEgyptFeed(forceRefresh: forceRefresh));
   }
 
   void getSports({bool forceRefresh = false}) {
@@ -211,8 +405,22 @@ class NewsCubit extends Cubit<NewsStates> {
     ));
   }
 
-  /// Search with a 500 ms debounce: one request after the user stops typing,
-  /// not one per keystroke. An empty query clears the results.
+  // --- Arabic-first Search & Recent Searches ---
+
+  bool searchArabicOnly = true;
+  List<String> recentSearches;
+
+  void setSearchLanguage(bool arabicOnly, {String currentQuery = ''}) {
+    if (searchArabicOnly == arabicOnly) return;
+    searchArabicOnly = arabicOnly;
+    emit(NewsSearchConfigChangedState());
+    final trimmed = currentQuery.trim();
+    if (trimmed.isNotEmpty) {
+      unawaited(runImmediateSearch(trimmed));
+    }
+  }
+
+  /// Search with a 500 ms debounce: one request after the user stops typing.
   void getSearch(String value) {
     _searchDebounce?.cancel();
     final query = value.trim();
@@ -222,20 +430,71 @@ class NewsCubit extends Cubit<NewsStates> {
       emit(NewsGetSearchSuccessState());
       return;
     }
-    _searchDebounce = Timer(const Duration(milliseconds: 500), () async {
-      emit(NewsGetSearchLoadingState());
-      try {
-        search = await _apiClient.search(query);
-        if (isClosed) return;
-        errors['search'] = null;
-        emit(NewsGetSearchSuccessState());
-      } catch (error) {
-        if (isClosed) return;
-        search = <Article>[];
-        errors['search'] = error.toString();
-        emit(NewsGetSearchErrorState(error.toString()));
-      }
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () {
+      unawaited(_executeSearch(query));
     });
+  }
+
+  Future<void> runImmediateSearch(String value) async {
+    _searchDebounce?.cancel();
+    final query = value.trim();
+    if (query.isEmpty) {
+      search = <Article>[];
+      errors['search'] = null;
+      emit(NewsGetSearchSuccessState());
+      return;
+    }
+    await _executeSearch(query);
+  }
+
+  Future<void> _executeSearch(String query) async {
+    emit(NewsGetSearchLoadingState());
+    try {
+      search = await _apiClient.search(
+        query,
+        language: searchArabicOnly ? 'ar' : null,
+      );
+      if (isClosed) return;
+      errors['search'] = null;
+      await _recordRecentSearch(query);
+      if (isClosed) return;
+      emit(NewsGetSearchSuccessState());
+    } catch (error) {
+      if (isClosed) return;
+      search = <Article>[];
+      errors['search'] = error.toString();
+      emit(NewsGetSearchErrorState(error.toString()));
+    }
+  }
+
+  Future<void> _recordRecentSearch(String query) async {
+    final normalized = query.trim();
+    if (normalized.isEmpty) return;
+    final updated = <String>[
+      normalized,
+      ...recentSearches.where(
+        (item) => item.toLowerCase() != normalized.toLowerCase(),
+      ),
+    ];
+    if (updated.length > maxRecentSearches) {
+      updated.removeRange(maxRecentSearches, updated.length);
+    }
+    recentSearches = updated;
+    await CacheHelper.putStringList(
+      key: recentSearchesKey,
+      value: updated,
+    );
+  }
+
+  Future<void> clearRecentSearches() async {
+    recentSearches = <String>[];
+    await CacheHelper.putStringList(
+      key: recentSearchesKey,
+      value: const <String>[],
+    );
+    if (!isClosed) {
+      emit(NewsRecentSearchesChangedState());
+    }
   }
 
   @override
