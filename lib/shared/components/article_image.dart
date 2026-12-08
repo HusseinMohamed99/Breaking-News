@@ -58,15 +58,43 @@ class ArticleImagePlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = DlwaqtiColors.of(context);
+    final showLabel = (height ?? 0) >= 110;
     return Container(
       width: width,
       height: height,
-      color: palette.surfaceMuted,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [
+            palette.surfaceMuted,
+            palette.primary.withValues(alpha: 0.18),
+          ],
+        ),
+      ),
       alignment: Alignment.center,
-      child: Icon(
-        Icons.newspaper_outlined,
-        color: palette.muted,
-        size: 28,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.newspaper_outlined,
+            color: palette.primary.withValues(alpha: 0.55),
+            size: showLabel ? 40 : 26,
+          ),
+          if (showLabel) ...[
+            const SizedBox(height: 8),
+            Text(
+              'أخبار دلوقتي',
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                fontVariations: const [FontVariation('wght', 800)],
+                color: palette.primary.withValues(alpha: 0.65),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -63,15 +63,20 @@ Widget articleBuilder(
 
   if (list.isEmpty) {
     if (isLoading) {
+      final variant = isSearch ? ShimmerVariant.search : ShimmerVariant.feed;
+      final skeleton = LoadingShimmer(
+        showHero: !isSearch && showHeroAndRail,
+        variant: variant,
+      );
       if (topSlivers.isEmpty) {
-        return LoadingShimmer(showHero: !isSearch && showHeroAndRail);
+        return skeleton;
       }
       return CustomScrollView(
         physics: const NeverScrollableScrollPhysics(),
         slivers: [
           ...topSlivers,
           SliverFillRemaining(
-            child: LoadingShimmer(showHero: !isSearch && showHeroAndRail),
+            child: skeleton,
           ),
         ],
       );
@@ -130,6 +135,20 @@ Widget articleBuilder(
     ),
     slivers: [
       ...topSlivers,
+      if (isLoading)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                minHeight: 4,
+                color: palette.primary,
+                backgroundColor: palette.surfaceMuted,
+              ),
+            ),
+          ),
+        ),
       if (useEditorial) ...[
         SliverToBoxAdapter(
           child: Padding(
