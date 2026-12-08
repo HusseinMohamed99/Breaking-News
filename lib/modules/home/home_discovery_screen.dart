@@ -1,3 +1,4 @@
+import 'package:breaking_news/modules/notifications/notifications_screen.dart';
 import 'package:breaking_news/shared/components/widgets.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/models/article.dart';
@@ -6,9 +7,9 @@ import 'package:breaking_news/shared/styles/dlwaqti_colors.dart';
 import 'package:breaking_news/shared/styles/dlwaqti_text_styles.dart';
 import 'package:flutter/material.dart';
 
-/// Dlwaqti home discovery screen with greeting + wordmark header, circular bell
-/// refresh button, breaking pulse bar, 66px story rings, hero card, top-now
-/// rail, and latest news list.
+/// Dlwaqti home discovery screen with greeting + wordmark header, refresh
+/// and notifications buttons, breaking pulse bar, 66px story rings, hero
+/// card, top-now rail, and latest news list.
 class HomeDiscoveryScreen extends StatelessWidget {
   const HomeDiscoveryScreen({
     super.key,
@@ -139,8 +140,16 @@ class HomeDiscoveryScreen extends StatelessWidget {
           bottom: false,
           child: _DlwaqtiHomeHeader(
             isDark: cubit.isDark,
+            unreadNotificationCount: cubit.unreadNotificationCount,
             onToggleTheme: () => cubit.changeAppMode(),
-            onRefreshBell: () => cubit.refreshCurrentSection(),
+            onRefresh: () => cubit.refreshCurrentSection(),
+            onOpenNotifications: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const NotificationsScreen(),
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -200,13 +209,17 @@ class HomeDiscoveryScreen extends StatelessWidget {
 class _DlwaqtiHomeHeader extends StatelessWidget {
   const _DlwaqtiHomeHeader({
     required this.isDark,
+    required this.unreadNotificationCount,
     required this.onToggleTheme,
-    required this.onRefreshBell,
+    required this.onRefresh,
+    required this.onOpenNotifications,
   });
 
   final bool isDark;
+  final int unreadNotificationCount;
   final VoidCallback onToggleTheme;
-  final VoidCallback onRefreshBell;
+  final VoidCallback onRefresh;
+  final VoidCallback onOpenNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -253,9 +266,15 @@ class _DlwaqtiHomeHeader extends StatelessWidget {
           const SizedBox(width: 10),
           _CircularHeaderButton(
             tooltip: 'تحديث الأخبار',
-            onTap: onRefreshBell,
+            onTap: onRefresh,
+            icon: Icons.refresh_rounded,
+          ),
+          const SizedBox(width: 10),
+          _CircularHeaderButton(
+            tooltip: 'الإشعارات',
+            onTap: onOpenNotifications,
             icon: Icons.notifications_none_rounded,
-            showRedDot: true,
+            badgeCount: unreadNotificationCount,
           ),
         ],
       ),
@@ -268,13 +287,15 @@ class _CircularHeaderButton extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     required this.icon,
-    this.showRedDot = false,
+    this.badgeCount = 0,
   });
 
   final String tooltip;
   final VoidCallback onTap;
   final IconData icon;
-  final bool showRedDot;
+
+  /// Real unread count; the badge only renders when this is above zero.
+  final int badgeCount;
 
   @override
   Widget build(BuildContext context) {
@@ -300,17 +321,30 @@ class _CircularHeaderButton extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 Icon(icon, size: 22, color: palette.ink),
-                if (showRedDot)
+                if (badgeCount > 0)
                   PositionedDirectional(
-                    top: 10,
-                    end: 11,
+                    top: 5,
+                    end: 5,
                     child: Container(
-                      width: 8,
-                      height: 8,
+                      constraints: const BoxConstraints(minWidth: 18),
+                      height: 18,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: palette.breakingRed,
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(999),
                         border: Border.all(color: palette.card, width: 1.2),
+                      ),
+                      child: Text(
+                        badgeCount > 99 ? '99+' : '$badgeCount',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 10,
+                          height: 1.1,
+                          fontWeight: FontWeight.w800,
+                          fontVariations: [FontVariation('wght', 800)],
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),

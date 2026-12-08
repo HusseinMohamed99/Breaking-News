@@ -26,6 +26,7 @@ dependencies:
   firebase_core: ^5.2.0
   firebase_remote_config: ^7.1.0
   sentry_flutter: ^10.7.0
+  flutter_local_notifications: ^19.4.1
 
 dev_dependencies:
   flutter_test:

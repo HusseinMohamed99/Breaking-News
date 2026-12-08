@@ -116,3 +116,5 @@ class NewsGetSearchErrorState extends NewsStates {
 }
 
 class AppChangeModeState extends NewsStates {}
+
+class NewsNotificationsChangedState extends NewsStates {}

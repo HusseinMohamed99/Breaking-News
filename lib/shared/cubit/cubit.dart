@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:breaking_news/core/services/notifications/notification_models.dart';
+import 'package:breaking_news/core/services/notifications/notification_service.dart';
 import 'package:breaking_news/modules/business/business_screen.dart';
 import 'package:breaking_news/modules/entertainment/entertainment_screen.dart';
 import 'package:breaking_news/modules/general/general_screen.dart';
@@ -18,21 +20,37 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class NewsCubit extends Cubit<NewsStates> {
-  NewsCubit({NewsApiClient? apiClient})
-      : _apiClient = apiClient ?? NewsApiClient(),
+  NewsCubit({
+    NewsApiClient? apiClient,
+    NotificationService? notificationService,
+  })  : _apiClient = apiClient ?? NewsApiClient(),
+        _notificationService =
+            notificationService ?? LocalNotificationService(),
         recentSearches = CacheHelper.getStringList(key: recentSearchesKey),
         savedArticles = decodeSavedArticles(
           CacheHelper.getString(key: savedArticlesKey),
         ),
-        super(NewsInitialState());
+        notificationPreferences = NotificationPreferences.decode(
+          CacheHelper.getString(key: notificationPreferencesKey),
+        ),
+        notificationInbox = NotificationInboxItem.decodeList(
+          CacheHelper.getString(key: notificationInboxKey),
+        ),
+        super(NewsInitialState()) {
+    unawaited(_notificationService.initialize());
+  }
 
   static NewsCubit get(BuildContext context) => BlocProvider.of(context);
 
   static const String recentSearchesKey = 'recent_searches';
   static const String savedArticlesKey = 'saved_articles';
+  static const String notificationPreferencesKey = 'notification_prefs';
+  static const String notificationInboxKey = 'notification_inbox';
   static const int maxRecentSearches = 5;
+  static const int maxNotificationInboxItems = 50;
 
   final NewsApiClient _apiClient;
+  final NotificationService _notificationService;
 
   int currentIndex = 0;
   int selectedCategoryIndex = 0;
@@ -181,6 +199,7 @@ class NewsCubit extends Cubit<NewsStates> {
       isEgyptLoading = false;
       egyptError = null;
       emit(NewsEgyptSuccessState());
+      unawaited(_checkHeadlinesForNotifications(category.key, articles));
     } catch (error) {
       if (isClosed) return;
       isEgyptLoading = false;
@@ -576,6 +595,131 @@ class NewsCubit extends Cubit<NewsStates> {
     if (!isClosed) {
       emit(NewsBookmarksChangedState());
     }
+  }
+
+  // --- Notifications (local, deduped, honest scope) ---
+
+  NotificationPreferences notificationPreferences;
+  List<NotificationInboxItem> notificationInbox;
+
+  int get unreadNotificationCount =>
+      notificationInbox.where((item) => !item.isRead).length;
+
+  /// Wires the notification tap handler (opens the article). Called once
+  /// from the app root, which owns the navigator.
+  void initializeNotifications({
+    void Function(Article article)? onNotificationTap,
+  }) {
+    unawaited(
+      _notificationService.initialize(
+        onNotificationTap: onNotificationTap,
+      ),
+    );
+  }
+
+  static String _seenHeadlinesKey(NotificationCategory category) =>
+      'notif_seen_${category.key}';
+
+  /// Toggles one category. Enabling requests the platform permission and
+  /// returns whether it was granted so the UI can explain a denial.
+  Future<bool> setNotificationCategory(
+    NotificationCategory category,
+    bool enabled,
+  ) async {
+    notificationPreferences =
+        notificationPreferences.withCategory(category, enabled);
+    await CacheHelper.putString(
+      key: notificationPreferencesKey,
+      value: notificationPreferences.encode(),
+    );
+    if (!isClosed) emit(NewsNotificationsChangedState());
+    if (!enabled) return true;
+    return _notificationService.requestPermission();
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    if (unreadNotificationCount == 0) return;
+    notificationInbox =
+        notificationInbox.map((item) => item.copyWith(isRead: true)).toList();
+    await _persistNotificationInbox();
+    if (!isClosed) emit(NewsNotificationsChangedState());
+  }
+
+  Future<void> markNotificationRead(NotificationInboxItem item) async {
+    notificationInbox = notificationInbox
+        .map(
+          (entry) => entry.key == item.key && entry.category == item.category
+              ? entry.copyWith(isRead: true)
+              : entry,
+        )
+        .toList();
+    await _persistNotificationInbox();
+    if (!isClosed) emit(NewsNotificationsChangedState());
+  }
+
+  Future<void> clearNotificationInbox() async {
+    notificationInbox = <NotificationInboxItem>[];
+    await _persistNotificationInbox();
+    if (!isClosed) emit(NewsNotificationsChangedState());
+  }
+
+  Future<void> _persistNotificationInbox() {
+    return CacheHelper.putString(
+      key: notificationInboxKey,
+      value: NotificationInboxItem.encodeList(notificationInbox),
+    );
+  }
+
+  /// Compares a freshly loaded Egypt feed with the headlines already seen
+  /// for its notification category. Only a genuinely new top headline in
+  /// an enabled category creates an inbox item + local notification.
+  Future<void> _checkHeadlinesForNotifications(
+    String egyptCategoryKey,
+    List<Article> articles,
+  ) async {
+    final category =
+        NotificationCategory.fromEgyptCategoryKey(egyptCategoryKey);
+    if (category == null) return;
+
+    final seenKeys =
+        CacheHelper.getStringList(key: _seenHeadlinesKey(category));
+    final result = checkForNewHeadline(
+      articles: articles,
+      seenKeys: seenKeys,
+    );
+    await CacheHelper.putStringList(
+      key: _seenHeadlinesKey(category),
+      value: result.updatedSeenKeys,
+    );
+
+    final newArticle = result.newArticle;
+    if (newArticle == null) return;
+    if (!notificationPreferences.isEnabled(category)) return;
+
+    final alreadyInInbox = notificationInbox.any(
+      (item) => item.key == newArticle.bookmarkKey && item.category == category,
+    );
+    if (!alreadyInInbox) {
+      notificationInbox = <NotificationInboxItem>[
+        NotificationInboxItem(
+          article: newArticle,
+          category: category,
+          receivedAt: DateTime.now(),
+        ),
+        ...notificationInbox,
+      ];
+      if (notificationInbox.length > maxNotificationInboxItems) {
+        notificationInbox =
+            notificationInbox.sublist(0, maxNotificationInboxItems);
+      }
+      await _persistNotificationInbox();
+      if (!isClosed) emit(NewsNotificationsChangedState());
+    }
+
+    await _notificationService.showHeadline(
+      category: category,
+      article: newArticle,
+    );
   }
 
   bool isDark = false;
