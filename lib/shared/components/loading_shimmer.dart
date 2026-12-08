@@ -39,9 +39,8 @@ class LoadingShimmer extends StatelessWidget {
 
     return Shimmer.fromColors(
       baseColor: palette.surfaceMuted,
-      highlightColor: palette.brightness == Brightness.dark
-          ? palette.border
-          : palette.card,
+      highlightColor:
+          palette.brightness == Brightness.dark ? palette.border : palette.card,
       direction: ShimmerDirection.rtl,
       child: switch (variant) {
         ShimmerVariant.feed => _FeedSkeleton(
@@ -176,8 +175,7 @@ class _ArticleSkeleton extends StatelessWidget {
                   children: [
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child:
-                          _SkeletonBlock(width: 110, height: 14, radius: 7),
+                      child: _SkeletonBlock(width: 110, height: 14, radius: 7),
                     ),
                     SizedBox(height: 12),
                     _SkeletonBlock(height: 14, radius: 7),

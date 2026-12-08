@@ -63,9 +63,7 @@ Widget articleBuilder(
 
   if (list.isEmpty) {
     if (isLoading) {
-      final variant = isSearch
-          ? ShimmerVariant.search
-          : ShimmerVariant.feed;
+      final variant = isSearch ? ShimmerVariant.search : ShimmerVariant.feed;
       final skeleton = LoadingShimmer(
         showHero: !isSearch && showHeroAndRail,
         variant: variant,
