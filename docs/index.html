@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>أخبار دلوقتي — Breaking News</title>
   <meta name="description" content="تطبيق أخبار دلوقتي: مصر أولاً 🇪🇬، والعرب والعالم 🌍 لحظة بلحظة بواجهة عربية سريعة — من غير إعلانات ومن غير حساب." />
+  <meta property="og:title" content="أخبار دلوقتي — الخبر بيوصلك قبل ما يبقى ترند ⚡" />
+  <meta property="og:description" content="أخبار مصر أولاً، وبعدها العرب والعالم — من غير إعلانات ومن غير حساب." />
+  <meta property="og:image" content="https://husseinmohamed99.github.io/Breaking-News/assets/dlwaqti-icon.png" />
+  <meta property="og:type" content="website" />
   <link rel="icon" href="./favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png" />
@@ -30,6 +34,9 @@
     .brand b{color:var(--teal)}
     .gh{font-weight:900;font-size:14px;text-decoration:none;border:2px solid var(--ink);padding:9px 22px;border-radius:999px;transition:.2s}
     .gh:hover{background:var(--ink);color:var(--bg)}
+    .head-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .dl-btn{background:var(--teal);color:#fff;font-weight:900;font-size:14px;text-decoration:none;padding:11px 24px;border-radius:999px;box-shadow:0 10px 24px rgba(11,107,79,.3);transition:.2s}
+    .dl-btn:hover{transform:translateY(-2px)}
 
     /* giant type */
     .giant{font-weight:900;line-height:1.1;white-space:nowrap;text-align:center;pointer-events:none;user-select:none}
@@ -120,6 +127,11 @@
     .clarity li:last-child{margin-bottom:0}
     .clarity b{color:var(--amber-deep)}
 
+    .final-cta{text-align:center;padding:64px 0 8px}
+    .final-cta img{width:84px;height:84px;border-radius:24px;box-shadow:0 16px 34px rgba(20,32,27,.22)}
+    .final-cta h2{font-size:clamp(30px,4.6vw,44px);font-weight:900;margin:18px 0 10px}
+    .final-cta h2 .amb{color:var(--amber-deep)}
+    .final-cta p{font-weight:700;line-height:2;color:var(--muted);max-width:560px;margin:0 auto 26px;font-size:17px}
     footer{margin-top:64px;background:#0C1210;color:#8FA39A;text-align:center;padding:38px 22px 44px;overflow:hidden;position:relative}
     footer .giant{font-size:clamp(64px,12vw,140px);color:rgba(255,255,255,.07);margin-bottom:6px}
     footer p{font-weight:800;line-height:2;margin:0;position:relative;z-index:2}
@@ -141,6 +153,8 @@
       .banner .p-b{width:176px}
       .data{padding:10px 22px}
       .clarity{padding:24px 22px}
+      .gh{display:none}
+      .brand{font-size:19px}
     }
   </style>
 </head>
@@ -148,7 +162,10 @@
   <div class="wrap">
     <header>
       <a class="brand" href="./"><img src="./assets/dlwaqti-icon.png" alt="أيقونة أخبار دلوقتي" /><span>أخبار <b>دلوقتي</b></span></a>
-      <a class="gh" href="https://github.com/HusseinMohamed99/Breaking-News">مستودع GitHub</a>
+      <div class="head-actions">
+        <a class="gh" href="https://github.com/HusseinMohamed99/Breaking-News">مستودع GitHub</a>
+        <a class="dl-btn" href="https://github.com/HusseinMohamed99/Breaking-News/releases/download/v2.1.0/dlwaqti-news-2.1.0.apk">نزّل التطبيق ⚡</a>
+      </div>
     </header>
   </div>
 
@@ -158,10 +175,10 @@
     <div class="hero">
       <div class="hero-inner">
         <span class="pill">تطبيق الأخبار العربي اللي بيبدأ بمصر 🇪🇬</span>
-        <h1>أخبار <span class="teal">دلوقتي</span><br />الخبر بيوصلك قبل ما يبقى <span class="amb">ترند</span> ⚡</h1>
+        <h1>الخبر بيوصلك قبل<br />ما يبقى <span class="amb">ترند</span> ⚡</h1>
         <p>أخبار مصر أولاً، وبعدها العرب والعالم — في تطبيق واحد سريع، من غير إعلانات، من غير حساب، ومن غير لف ودوران.</p>
         <a class="cta" href="https://github.com/HusseinMohamed99/Breaking-News/releases/download/v2.1.0/dlwaqti-news-2.1.0.apk">نزّل التطبيق دلوقتي <b>(APK للأندرويد)</b></a>
-        <div class="cta-note">تنزيل مباشر لإصدار v2.1.0 من GitHub Releases — التطبيق غير منشور على المتاجر الرسمية.</div>
+        <div class="cta-note">تنزيل مباشر لإصدار v2.1.0 — مجاني، من غير حساب، ويشتغل على طول.</div>
         <div class="phones">
           <div class="ph side l"><img src="./screenshots/08-onboarding.png" alt="شاشة الترحيب الأولى" /></div>
           <div class="ph"><img src="./screenshots/01-home-light.png" alt="الرئيسية — أخبار مصر (فاتح)" /></div>
@@ -171,10 +188,10 @@
     </div>
 
     <div class="stats">
-      <div class="stat"><div class="v">لا توجد تقييمات بعد</div><div class="k">التقييمات</div></div>
-      <div class="stat"><div class="v">59.5 ميجابايت</div><div class="k">حجم APK</div></div>
-      <div class="stat"><div class="v">2.1.0</div><div class="k">الإصدار</div></div>
-      <div class="stat"><div class="v">مجاني بلا إعلانات</div><div class="k">الإعلانات والمشتريات</div></div>
+      <div class="stat"><div class="v">2.1.0</div><div class="k">الإصدار الحالي</div></div>
+      <div class="stat"><div class="v">59.5 ميجابايت</div><div class="k">حجم التطبيق</div></div>
+      <div class="stat"><div class="v">مجاني</div><div class="k">بلا إعلانات ولا مشتريات</div></div>
+      <div class="stat"><div class="v">—</div><div class="k">لا توجد تقييمات بعد</div></div>
     </div>
 
     <section>
@@ -252,7 +269,7 @@
       <div class="data">
         <div class="giant" aria-hidden="true">دلوقتي</div>
         <div class="row"><span>الإصدار</span><b>2.1.0 (3)</b></div>
-        <div class="row"><span>حجم ملف APK المقاس</span><b>59.5 ميجابايت</b></div>
+        <div class="row"><span>حجم التطبيق (APK)</span><b>59.5 ميجابايت</b></div>
         <div class="row"><span>تاريخ التحديث</span><b>2026-12-07</b></div>
         <div class="row"><span>الحد الأدنى لأندرويد</span><b>Android 7.0 (API 24)</b></div>
         <div class="row"><span>الحد الأدنى لـ iOS</span><b>iOS 15.0</b></div>
@@ -274,6 +291,16 @@
         </ul>
       </div>
     </section>
+  </div>
+
+  <div class="wrap">
+    <div class="final-cta">
+      <img src="./assets/dlwaqti-icon.png" alt="أيقونة أخبار دلوقتي" />
+      <h2>جاهز تعرف الخبر <span class="amb">دلوقتي؟</span> ⚡</h2>
+      <p>نزّل «أخبار دلوقتي» وخلي أخبار مصر والعرب والعالم توصلك أول بأول — مجاني، من غير إعلانات، ومن غير حساب.</p>
+      <a class="cta" href="https://github.com/HusseinMohamed99/Breaking-News/releases/download/v2.1.0/dlwaqti-news-2.1.0.apk">نزّل التطبيق دلوقتي <b>(APK للأندرويد)</b></a>
+      <div class="cta-note">إصدار v2.1.0 · 59.5 ميجابايت · أندرويد 7.0 فأحدث</div>
+    </div>
   </div>
 
   <footer>
