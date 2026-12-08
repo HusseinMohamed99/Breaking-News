@@ -122,6 +122,24 @@ class _SearchScreenState extends State<SearchScreen> {
                         currentQuery: searchController.text,
                       ),
                     ),
+                    const Spacer(),
+                    _DlwaqtiPill(
+                      label: 'الأحدث',
+                      isSelected: cubit.searchSortBy == 'publishedAt',
+                      onTap: () => cubit.setSearchSort(
+                        'publishedAt',
+                        currentQuery: searchController.text,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _DlwaqtiPill(
+                      label: 'الأقرب',
+                      isSelected: cubit.searchSortBy == 'relevancy',
+                      onTap: () => cubit.setSearchSort(
+                        'relevancy',
+                        currentQuery: searchController.text,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -141,6 +159,8 @@ class _SearchScreenState extends State<SearchScreen> {
                         isLoading: state is NewsGetSearchLoadingState,
                         error: cubit.errors['search'],
                         onRetry: () =>
+                            cubit.runImmediateSearch(searchController.text),
+                        onRefresh: () =>
                             cubit.runImmediateSearch(searchController.text),
                       ),
               ),
