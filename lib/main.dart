@@ -1,5 +1,7 @@
 import 'package:breaking_news/bloc_observer.dart';
+import 'package:breaking_news/core/services/notifications/notification_service.dart';
 import 'package:breaking_news/layout/news_app/news_layout.dart';
+import 'package:breaking_news/modules/article/article_detail_screen.dart';
 import 'package:breaking_news/modules/gates/force_update_screen.dart';
 import 'package:breaking_news/modules/gates/maintenance_screen.dart';
 import 'package:breaking_news/modules/onboarding/onboarding_screen.dart';
@@ -66,6 +68,7 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late AppGateResult _gateResult;
   late final NewsCubit _newsCubit;
   bool _isCheckingGate = false;
@@ -80,7 +83,18 @@ class _MyAppState extends State<MyApp> {
           minSupportedVersion: defaultMinSupportedVersion,
           maintenanceMode: false,
         );
-    _newsCubit = NewsCubit()..changeAppMode(fromShared: widget.isDark);
+    _newsCubit = NewsCubit(
+      notificationService: LocalNotificationService(),
+    )..changeAppMode(fromShared: widget.isDark);
+    _newsCubit.initializeNotifications(
+      onNotificationTap: (article) {
+        _navigatorKey.currentState?.push(
+          MaterialPageRoute<void>(
+            builder: (_) => ArticleDetailScreen(article: article),
+          ),
+        );
+      },
+    );
     if (_gateResult.decision == AppGateDecision.ready) {
       _newsCubit.getGeneral();
     }
@@ -152,6 +166,7 @@ class _MyAppState extends State<MyApp> {
             splitScreenMode: true,
             builder: (context, child) {
               return MaterialApp(
+                navigatorKey: _navigatorKey,
                 title: 'أخبار دلوقتي',
                 debugShowCheckedModeBanner: false,
                 locale: const Locale('ar'),
