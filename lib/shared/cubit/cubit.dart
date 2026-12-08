@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:breaking_news/core/services/notifications/notification_models.dart';
+import 'package:breaking_news/core/services/cache/feed_cache.dart';
 import 'package:breaking_news/core/services/notifications/notification_service.dart';
+import 'package:breaking_news/core/utils/article_sorting.dart';
 import 'package:breaking_news/modules/business/business_screen.dart';
 import 'package:breaking_news/modules/entertainment/entertainment_screen.dart';
 import 'package:breaking_news/modules/general/general_screen.dart';
@@ -36,6 +38,12 @@ class NewsCubit extends Cubit<NewsStates> {
         notificationInbox = NotificationInboxItem.decodeList(
           CacheHelper.getString(key: notificationInboxKey),
         ),
+        readingHistory = decodeReadingHistory(
+          CacheHelper.getString(key: readingHistoryKey),
+        ),
+        articleFontScale = ArticleFontScale.normalize(
+          (CacheHelper.getData(key: articleFontScaleKey) as num?)?.toDouble(),
+        ),
         super(NewsInitialState()) {
     unawaited(_notificationService.initialize());
   }
@@ -48,6 +56,10 @@ class NewsCubit extends Cubit<NewsStates> {
   static const String notificationInboxKey = 'notification_inbox';
   static const int maxRecentSearches = 5;
   static const int maxNotificationInboxItems = 50;
+  static const String readingHistoryKey = 'reading_history';
+  static const String articleFontScaleKey = 'article_font_scale';
+  static const int maxReadingHistoryEntries = 50;
+  static const int maxCachedFeedArticles = 30;
 
   final NewsApiClient _apiClient;
   final NotificationService _notificationService;
@@ -139,6 +151,48 @@ class NewsCubit extends Cubit<NewsStates> {
   bool isWorldLoading = false;
   String? worldError;
 
+  /// When each feed snapshot was fetched, keyed by [FeedCacheKeys] value.
+  final Map<String, DateTime> feedUpdatedAt = <String, DateTime>{};
+
+  /// Feed keys currently showing a disk snapshot because the live fetch
+  /// has not succeeded yet (offline / error with cached content).
+  final Set<String> feedsFromCache = <String>{};
+
+  String get _activeFeedCacheKey {
+    switch (currentSection) {
+      case NewsSection.egypt:
+        return FeedCacheKeys.egypt(activeEgyptCategory.key);
+      case NewsSection.arabWorld:
+        return selectedArabSourceId == null
+            ? FeedCacheKeys.arabWorld
+            : FeedCacheKeys.arabSource(selectedArabSourceId!);
+      case NewsSection.world:
+        return FeedCacheKeys.world;
+    }
+  }
+
+  bool get activeFeedFromCache => feedsFromCache.contains(_activeFeedCacheKey);
+
+  DateTime? get activeFeedUpdatedAt => feedUpdatedAt[_activeFeedCacheKey];
+
+  CachedFeed? _readCachedFeed(String key) {
+    final cached = CachedFeed.decode(CacheHelper.getString(key: key));
+    if (cached != null) {
+      feedUpdatedAt[key] = cached.savedAt;
+    }
+    return cached;
+  }
+
+  Future<void> _persistFeed(String key, List<Article> articles) async {
+    final snapshot = CachedFeed(
+      articles: articles.take(maxCachedFeedArticles).toList(),
+      savedAt: DateTime.now(),
+    );
+    feedUpdatedAt[key] = snapshot.savedAt;
+    feedsFromCache.remove(key);
+    await CacheHelper.putString(key: key, value: snapshot.encode());
+  }
+
   void selectSection(NewsSection section) {
     if (currentSection == section) return;
     currentSection = section;
@@ -184,6 +238,15 @@ class NewsCubit extends Cubit<NewsStates> {
       return;
     }
 
+    final cacheKey = FeedCacheKeys.egypt(category.key);
+    if (cached == null) {
+      final snapshot = _readCachedFeed(cacheKey);
+      if (snapshot != null) {
+        _egyptFeeds[category.key] = snapshot.articles;
+        feedsFromCache.add(cacheKey);
+      }
+    }
+
     isEgyptLoading = true;
     egyptError = null;
     emit(NewsEgyptLoadingState());
@@ -199,12 +262,20 @@ class NewsCubit extends Cubit<NewsStates> {
       isEgyptLoading = false;
       egyptError = null;
       emit(NewsEgyptSuccessState());
+      unawaited(_persistFeed(cacheKey, articles));
       unawaited(_checkHeadlinesForNotifications(category.key, articles));
     } catch (error) {
       if (isClosed) return;
       isEgyptLoading = false;
-      egyptError = error.toString();
-      emit(NewsEgyptErrorState(error.toString()));
+      if (egyptArticles.isNotEmpty) {
+        // Offline with a real snapshot: keep showing it, honestly labeled.
+        feedsFromCache.add(cacheKey);
+        egyptError = null;
+        emit(NewsEgyptSuccessState());
+      } else {
+        egyptError = error.toString();
+        emit(NewsEgyptErrorState(error.toString()));
+      }
     }
   }
 
@@ -242,6 +313,21 @@ class NewsCubit extends Cubit<NewsStates> {
       }
     }
 
+    final cacheKey = sourceId == null
+        ? FeedCacheKeys.arabWorld
+        : FeedCacheKeys.arabSource(sourceId);
+    if (activeArabArticles.isEmpty) {
+      final snapshot = _readCachedFeed(cacheKey);
+      if (snapshot != null) {
+        if (sourceId == null) {
+          _arabWorldArticles = snapshot.articles;
+        } else {
+          _arabSourceFeeds[sourceId] = snapshot.articles;
+        }
+        feedsFromCache.add(cacheKey);
+      }
+    }
+
     isArabWorldLoading = true;
     arabWorldError = null;
     emit(NewsArabWorldLoadingState());
@@ -264,11 +350,18 @@ class NewsCubit extends Cubit<NewsStates> {
       isArabWorldLoading = false;
       arabWorldError = null;
       emit(NewsArabWorldSuccessState());
+      unawaited(_persistFeed(cacheKey, articles));
     } catch (error) {
       if (isClosed) return;
       isArabWorldLoading = false;
-      arabWorldError = error.toString();
-      emit(NewsArabWorldErrorState(error.toString()));
+      if (activeArabArticles.isNotEmpty) {
+        feedsFromCache.add(cacheKey);
+        arabWorldError = null;
+        emit(NewsArabWorldSuccessState());
+      } else {
+        arabWorldError = error.toString();
+        emit(NewsArabWorldErrorState(error.toString()));
+      }
     }
   }
 
@@ -277,6 +370,14 @@ class NewsCubit extends Cubit<NewsStates> {
       worldError = null;
       emit(NewsWorldSuccessState());
       return;
+    }
+
+    if (worldArticles.isEmpty) {
+      final snapshot = _readCachedFeed(FeedCacheKeys.world);
+      if (snapshot != null) {
+        worldArticles = snapshot.articles;
+        feedsFromCache.add(FeedCacheKeys.world);
+      }
     }
 
     isWorldLoading = true;
@@ -303,11 +404,18 @@ class NewsCubit extends Cubit<NewsStates> {
       isWorldLoading = false;
       worldError = null;
       emit(NewsWorldSuccessState());
+      unawaited(_persistFeed(FeedCacheKeys.world, articles));
     } catch (error) {
       if (isClosed) return;
       isWorldLoading = false;
-      worldError = error.toString();
-      emit(NewsWorldErrorState(error.toString()));
+      if (worldArticles.isNotEmpty) {
+        feedsFromCache.add(FeedCacheKeys.world);
+        worldError = null;
+        emit(NewsWorldSuccessState());
+      } else {
+        worldError = error.toString();
+        emit(NewsWorldErrorState(error.toString()));
+      }
     }
   }
 
@@ -443,7 +551,21 @@ class NewsCubit extends Cubit<NewsStates> {
   // --- Arabic-first Search & Recent Searches ---
 
   bool searchArabicOnly = true;
+
+  /// NewsAPI `sortBy` for search: `publishedAt` (الأحدث) or `relevancy`
+  /// (الأقرب لبحثك).
+  String searchSortBy = 'publishedAt';
   List<String> recentSearches;
+
+  void setSearchSort(String sortBy, {String currentQuery = ''}) {
+    if (searchSortBy == sortBy) return;
+    searchSortBy = sortBy;
+    emit(NewsSearchConfigChangedState());
+    final trimmed = currentQuery.trim();
+    if (trimmed.isNotEmpty) {
+      unawaited(runImmediateSearch(trimmed));
+    }
+  }
 
   void setSearchLanguage(bool arabicOnly, {String currentQuery = ''}) {
     if (searchArabicOnly == arabicOnly) return;
@@ -488,6 +610,7 @@ class NewsCubit extends Cubit<NewsStates> {
       search = await _apiClient.search(
         query,
         language: searchArabicOnly ? 'ar' : null,
+        sortBy: searchSortBy,
       );
       if (isClosed) return;
       errors['search'] = null;
@@ -720,6 +843,61 @@ class NewsCubit extends Cubit<NewsStates> {
       category: category,
       article: newArticle,
     );
+  }
+
+  // --- Reading history & article font size ---
+
+  List<ReadingHistoryEntry> readingHistory;
+  double articleFontScale;
+
+  static List<ReadingHistoryEntry> decodeReadingHistory(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return <ReadingHistoryEntry>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <ReadingHistoryEntry>[];
+      return decoded
+          .whereType<Map>()
+          .map(
+            (item) => ReadingHistoryEntry.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
+          )
+          .toList();
+    } catch (_) {
+      return <ReadingHistoryEntry>[];
+    }
+  }
+
+  Future<void> recordArticleRead(Article article) async {
+    if ((article.title?.trim().isEmpty ?? true)) return;
+    readingHistory = recordReadingHistory(
+      readingHistory,
+      article,
+      readAt: DateTime.now(),
+      maxEntries: maxReadingHistoryEntries,
+    );
+    await CacheHelper.putString(
+      key: readingHistoryKey,
+      value: jsonEncode(
+        readingHistory.map((entry) => entry.toJson()).toList(),
+      ),
+    );
+    if (!isClosed) emit(NewsHistoryChangedState());
+  }
+
+  Future<void> clearReadingHistory() async {
+    readingHistory = <ReadingHistoryEntry>[];
+    await CacheHelper.putString(key: readingHistoryKey, value: '[]');
+    if (!isClosed) emit(NewsHistoryChangedState());
+  }
+
+  Future<void> setArticleFontScale(double scale) async {
+    articleFontScale = ArticleFontScale.normalize(scale);
+    await CacheHelper.saveData(
+      key: articleFontScaleKey,
+      value: articleFontScale,
+    );
+    if (!isClosed) emit(NewsSettingsChangedState());
   }
 
   bool isDark = false;

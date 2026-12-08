@@ -169,6 +169,16 @@ class HomeDiscoveryScreen extends StatelessWidget {
           child: StoriesRingsRow(items: _buildStoryRings()),
         ),
       ),
+      if (cubit.activeFeedFromCache && activeArticles.isNotEmpty)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: _CachedFeedBanner(
+              updatedAt: cubit.activeFeedUpdatedAt,
+              onRefresh: () => cubit.refreshCurrentSection(),
+            ),
+          ),
+        ),
     ];
 
     return switch (cubit.currentSection) {
@@ -352,6 +362,54 @@ class _CircularHeaderButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Honest banner shown when the visible feed is a saved snapshot because
+/// the live fetch has not succeeded (offline). Shows the real fetch time.
+class _CachedFeedBanner extends StatelessWidget {
+  const _CachedFeedBanner({required this.updatedAt, required this.onRefresh});
+
+  final DateTime? updatedAt;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = DlwaqtiColors.of(context);
+    final timeAgo = formatArabicTimeAgo(updatedAt);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: palette.amber.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: palette.amber.withValues(alpha: 0.5),
+          width: 1.2,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.cloud_off_rounded, size: 20, color: palette.amber),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              timeAgo.isEmpty
+                  ? 'بتشوف آخر أخبار محفوظة على جهازك.'
+                  : 'بتشوف آخر أخبار محفوظة • آخر تحديث $timeAgo.',
+              style: DlwaqtiTextStyles.label(color: palette.ink),
+            ),
+          ),
+          TextButton(
+            onPressed: onRefresh,
+            child: Text(
+              'حاول تاني',
+              style: DlwaqtiTextStyles.boldLabel(color: palette.primary),
+            ),
+          ),
+        ],
       ),
     );
   }

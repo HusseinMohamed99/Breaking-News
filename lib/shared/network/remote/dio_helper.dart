@@ -118,11 +118,12 @@ class NewsApiClient {
   Future<List<Article>> search(
     String query, {
     String? language = 'ar',
+    String sortBy = 'publishedAt',
   }) async {
     return getEverything(
       query: query,
       language: language,
-      sortBy: 'publishedAt',
+      sortBy: sortBy,
     );
   }
 
