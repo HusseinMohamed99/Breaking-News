@@ -1,4 +1,4 @@
-# أخبار دلوقتي (Breaking News)
+# أخبار دلوقتي (Dlwaqti News)
 
 تطبيق إخباري عربي (RTL) يبدأ بأخبار **مصر أولاً**، مع تغطية شاملة لأخبار **العالم العربي** و**العالم** (بالإنجليزية)، مصمّم بهوية **«دلوقتي»** (ألوان دافئة مع الأخضر الزمردي `#0B6B4F` والعنبر `#F2A93B` وخط Cairo).
 
@@ -72,7 +72,7 @@ flutter run \
 
 ---
 
-# Breaking News (أخبار دلوقتي)
+# Dlwaqti News (أخبار دلوقتي)
 
 An Arabic-first (RTL) Flutter news reader designed for an Egyptian audience — surfacing **Egypt** by default, alongside **Arab World** and **World** (English) sections in the **Dlwaqti** design identity (`#0B6B4F` teal, `#F2A93B` amber, bundled **Cairo** typography).
 
