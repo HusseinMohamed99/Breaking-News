@@ -1,6 +1,7 @@
 import 'package:breaking_news/modules/home/home_discovery_screen.dart';
 import 'package:breaking_news/modules/saved/saved_screen.dart';
 import 'package:breaking_news/modules/search/search_screen.dart';
+import 'package:breaking_news/modules/settings/settings_screen.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
 import 'package:breaking_news/shared/cubit/states.dart';
 import 'package:breaking_news/shared/styles/dlwaqti_colors.dart';
@@ -23,7 +24,8 @@ class NewsScreen extends StatelessWidget {
           body: switch (cubit.currentIndex) {
             0 => HomeDiscoveryScreen(cubit: cubit),
             1 => const SearchScreen(showAppBar: false),
-            _ => const SavedScreen(),
+            2 => const SavedScreen(),
+            _ => const SettingsScreen(),
           },
           bottomNavigationBar: _FloatingNavPill(
             currentIndex: cubit.currentIndex,
@@ -36,10 +38,7 @@ class NewsScreen extends StatelessWidget {
 }
 
 class _FloatingNavPill extends StatelessWidget {
-  const _FloatingNavPill({
-    required this.currentIndex,
-    required this.onTap,
-  });
+  const _FloatingNavPill({required this.currentIndex, required this.onTap});
 
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -48,6 +47,7 @@ class _FloatingNavPill extends StatelessWidget {
     (icon: Icons.home_rounded, label: 'الرئيسية'),
     (icon: Icons.search_rounded, label: 'بحث'),
     (icon: Icons.bookmark_rounded, label: 'المحفوظات'),
+    (icon: Icons.settings_rounded, label: 'الإعدادات'),
   ];
 
   @override

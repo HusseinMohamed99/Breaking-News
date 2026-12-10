@@ -37,13 +37,10 @@ void main() async {
       );
 
   if (shouldEnableSentry(sentryDsnFromEnv)) {
-    await SentryFlutter.init(
-      (options) {
-        options.dsn = sentryDsnFromEnv.trim();
-        options.environment = appEnvFromEnv;
-      },
-      appRunner: () => runApp(buildApp()),
-    );
+    await SentryFlutter.init((options) {
+      options.dsn = sentryDsnFromEnv.trim();
+      options.environment = appEnvFromEnv;
+    }, appRunner: () => runApp(buildApp()));
   } else {
     runApp(buildApp());
   }
@@ -83,9 +80,8 @@ class _MyAppState extends State<MyApp> {
           minSupportedVersion: defaultMinSupportedVersion,
           maintenanceMode: false,
         );
-    _newsCubit = NewsCubit(
-      notificationService: LocalNotificationService(),
-    )..changeAppMode(fromShared: widget.isDark);
+    _newsCubit = NewsCubit(notificationService: LocalNotificationService())
+      ..changeAppMode(fromShared: widget.isDark);
     _newsCubit.initializeNotifications(
       onNotificationTap: (article) {
         _navigatorKey.currentState?.push(
@@ -148,11 +144,7 @@ class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
-      providers: [
-        BlocProvider<NewsCubit>.value(
-          value: _newsCubit,
-        ),
-      ],
+      providers: [BlocProvider<NewsCubit>.value(value: _newsCubit)],
       child: BlocConsumer<NewsCubit, NewsStates>(
         listener: (context, state) {},
         builder: (context, state) {
@@ -174,9 +166,7 @@ class _MyAppState extends State<MyApp> {
                 localizationsDelegates: ArabicLocalizations.delegates,
                 theme: getThemeData[AppTheme.lightTheme],
                 darkTheme: getThemeData[AppTheme.darkTheme],
-                themeMode: NewsCubit.get(context).isDark
-                    ? ThemeMode.dark
-                    : ThemeMode.light,
+                themeMode: NewsCubit.get(context).themePreference.themeMode,
                 home: _buildHome(),
               );
             },
