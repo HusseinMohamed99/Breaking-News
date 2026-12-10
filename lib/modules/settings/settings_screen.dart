@@ -133,6 +133,23 @@ class SettingsScreen extends StatelessWidget {
                   child: Column(
                     children: [
                       _SettingsTile(
+                        icon: Icons.ios_share_rounded,
+                        title: 'تصدير المحفوظات',
+                        subtitle: cubit.savedArticles.isEmpty
+                            ? 'احفظ مقالات الأول وبعدين صدّرها'
+                            : 'ابعت قائمة محفوظاتك لأي مكان كنسخة احتياطية',
+                        onTap: cubit.savedArticles.isEmpty
+                            ? null
+                            : () {
+                                SharePlus.instance.share(
+                                  ShareParams(
+                                    text: cubit.buildSavedExportText(),
+                                  ),
+                                );
+                              },
+                      ),
+                      const SizedBox(height: 6),
+                      _SettingsTile(
                         icon: Icons.history_rounded,
                         title: 'مسح سجل القراءة',
                         subtitle:

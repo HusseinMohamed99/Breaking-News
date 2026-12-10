@@ -122,3 +122,5 @@ class NewsNotificationsChangedState extends NewsStates {}
 class NewsHistoryChangedState extends NewsStates {}
 
 class NewsSettingsChangedState extends NewsStates {}
+
+class NewsInterestsChangedState extends NewsStates {}

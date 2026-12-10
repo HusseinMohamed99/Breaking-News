@@ -98,6 +98,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   preferences: cubit.notificationPreferences,
                   onToggle: (category, enabled) =>
                       _toggleCategory(cubit, category, enabled),
+                  onToggleQuietHours: cubit.setQuietHours,
                 ),
                 const SizedBox(height: 14),
                 Container(
@@ -191,10 +192,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 }
 
 class _SettingsCard extends StatelessWidget {
-  const _SettingsCard({required this.preferences, required this.onToggle});
+  const _SettingsCard({
+    required this.preferences,
+    required this.onToggle,
+    required this.onToggleQuietHours,
+  });
 
   final NotificationPreferences preferences;
   final void Function(NotificationCategory category, bool enabled) onToggle;
+  final void Function(bool enabled) onToggleQuietHours;
 
   IconData _iconFor(NotificationCategory category) {
     switch (category) {
@@ -254,6 +260,37 @@ class _SettingsCard extends StatelessWidget {
                   onToggle(NotificationCategory.values[i], enabled),
             ),
           ],
+          Divider(color: palette.border, height: 1),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: palette.primary.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.nightlight_round,
+                color: palette.primary,
+                size: 21,
+              ),
+            ),
+            title: Text(
+              'ساعات الهدوء 🌙',
+              style: DlwaqtiTextStyles.boldLabel(color: palette.ink)
+                  .copyWith(fontSize: 15),
+            ),
+            subtitle: Text(
+              'من 11 بالليل لـ 7 الصبح التنبيه يستنى في الصندوق '
+              'من غير ما يزعجك',
+              style: DlwaqtiTextStyles.meta(color: palette.muted),
+            ),
+            value: preferences.quietHoursEnabled,
+            activeThumbColor: palette.onPrimary,
+            activeTrackColor: palette.primary,
+            onChanged: onToggleQuietHours,
+          ),
         ],
       ),
     );
