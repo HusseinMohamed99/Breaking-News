@@ -2,10 +2,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 
-/// Current semantic app version matching pubspec.yaml (`2.2.0+4`).
+/// Current semantic app version matching pubspec.yaml (`2.3.0+5`).
 const String currentAppVersion = String.fromEnvironment(
   'APP_VERSION',
-  defaultValue: '2.2.0',
+  defaultValue: '2.3.0',
 );
 
 /// Default minimum supported version when Remote Config is unavailable.
