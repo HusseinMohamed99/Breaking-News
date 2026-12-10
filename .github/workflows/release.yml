@@ -1,0 +1,79 @@
+---
+name: Release APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-apk
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build APK and publish release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze and test
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Build release APK
+        env:
+          NEWS_API_KEY: ${{ secrets.NEWS_API_KEY }}
+        run: |
+          if [ -z "$NEWS_API_KEY" ]; then
+            echo "NEWS_API_KEY secret is missing" >&2
+            exit 1
+          fi
+          flutter build apk --release --dart-define=NEWS_API_KEY="$NEWS_API_KEY"
+          cp build/app/outputs/flutter-apk/app-release.apk dlwaqti-news-2.3.0.apk
+          ls -l dlwaqti-news-2.3.0.apk
+          sha256sum dlwaqti-news-2.3.0.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.3.0
+          name: أخبار دلوقتي v2.3.0
+          files: dlwaqti-news-2.3.0.apk
+          body: |
+            ## إيه الجديد في 2.3.0
+
+            - **اهتماماتي ⭐:** تابع مواضيع جاهزة (الأهلي، الزمالك، الدهب، الطقس) أو كلماتك الخاصة، وآخر أخبارها تتجمع في فيد شخصي واحد.
+            - **شاشة إعدادات كاملة:** مظهر حسب الجهاز/فاتح/غامق، حجم خط المقال، إدارة بياناتك على الجهاز، مشاركة التطبيق.
+            - **فيد أذكى:** «حمّل أخبار أقدم» في مصر والعالم العربي، وإزالة العناوين المكررة.
+            - **المقال أكمل:** «اقرأ كمان» بمقالات ذات صلة، نسخ رابط المقال، ونص قابل للتحديد.
+            - **إحصائيات قراءتك** الحقيقية من سجلك المحلي، **ساعات هدوء للإشعارات** (11 بالليل – 7 الصبح)، و**تصدير المحفوظات**.
+            - ويشمل كمان فيتشرز 2.2.0: إشعارات محلية حقيقية بصندوق وارد وإعدادات، Shimmer مطابق لكل شاشة، سجل قراءة، كاش أوفلاين، وترتيب بحث ومحفوظات.
+
+            ## بكل وضوح
+
+            - التطبيق لسه مش على Google Play أو App Store، والتنزيل من هنا مباشرة (APK للأندرويد 7.0 فأحدث).
+            - ملف الـ APK موقّع بمفتاح debug (مش توقيع متجر رسمي) — نفس أسلوب الإصدار السابق.
+            - مفتاح خدمة الأخبار مدمج في النسخة عشان تشتغل على طول، وقابل للإلغاء أو التبديل أي وقت لو أُسيء استخدامه.
+            - الإشعارات محلية على الجهاز، مفيش إشعارات سيرفر في الخلفية.
+---
