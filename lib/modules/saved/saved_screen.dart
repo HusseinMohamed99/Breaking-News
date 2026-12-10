@@ -1,4 +1,5 @@
 import 'package:breaking_news/core/utils/article_sorting.dart';
+import 'package:breaking_news/core/utils/reading_stats.dart';
 import 'package:breaking_news/modules/article/article_detail_screen.dart';
 import 'package:breaking_news/shared/components/widgets.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
@@ -65,6 +66,15 @@ class _SavedScreenState extends State<SavedScreen> {
                     ),
                   ),
                 ),
+                if (history.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+                      child: _ReadingStatsCard(
+                        stats: computeReadingStats(history),
+                      ),
+                    ),
+                  ),
                 if (saved.isEmpty)
                   const SliverToBoxAdapter(
                     child: Padding(
@@ -252,6 +262,54 @@ class _SortPill extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// «قراءتك» — real counts from the local history: today, total, and
+/// consecutive reading days.
+class _ReadingStatsCard extends StatelessWidget {
+  const _ReadingStatsCard({required this.stats});
+
+  final ReadingStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = DlwaqtiColors.of(context);
+
+    Widget stat(String value, String label) {
+      return Expanded(
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: DlwaqtiTextStyles.sectionTitle(color: palette.primary),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: DlwaqtiTextStyles.meta(color: palette.muted),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: palette.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: palette.border, width: 1.2),
+      ),
+      child: Row(
+        children: [
+          stat('${stats.readToday}', 'قريته النهاردة'),
+          stat('${stats.totalRead}', 'إجمالي قراءتك'),
+          stat('${stats.streakDays}', 'أيام ورا بعض 🔥'),
+        ],
       ),
     );
   }

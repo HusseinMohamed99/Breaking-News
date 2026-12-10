@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:breaking_news/core/preferences/app_theme_preference.dart';
+import 'package:breaking_news/core/preferences/followed_topics.dart';
 import 'package:breaking_news/core/services/notifications/notification_models.dart';
 import 'package:breaking_news/core/services/cache/feed_cache.dart';
 import 'package:breaking_news/core/services/notifications/notification_service.dart';
@@ -46,6 +47,8 @@ class NewsCubit extends Cubit<NewsStates> {
         articleFontScale = ArticleFontScale.normalize(
           (CacheHelper.getData(key: articleFontScaleKey) as num?)?.toDouble(),
         ),
+        followedTopicKeys = CacheHelper.getStringList(key: followedTopicsKey),
+        customTopics = CacheHelper.getStringList(key: customTopicsKey),
         themePreference = AppThemePreference.decode(
           CacheHelper.getString(key: themePreferenceKey),
           legacyIsDark: CacheHelper.getBoolean(key: 'isDark'),
@@ -65,6 +68,8 @@ class NewsCubit extends Cubit<NewsStates> {
   static const String readingHistoryKey = 'reading_history';
   static const String articleFontScaleKey = 'article_font_scale';
   static const String themePreferenceKey = 'theme_mode';
+  static const String followedTopicsKey = 'followed_topics';
+  static const String customTopicsKey = 'custom_topics';
   static const int maxReadingHistoryEntries = 50;
   static const int maxCachedFeedArticles = 30;
 
@@ -912,6 +917,16 @@ class NewsCubit extends Cubit<NewsStates> {
     return _notificationService.requestPermission();
   }
 
+  Future<void> setQuietHours(bool enabled) async {
+    notificationPreferences =
+        notificationPreferences.copyWith(quietHoursEnabled: enabled);
+    await CacheHelper.putString(
+      key: notificationPreferencesKey,
+      value: notificationPreferences.encode(),
+    );
+    if (!isClosed) emit(NewsNotificationsChangedState());
+  }
+
   Future<void> markAllNotificationsRead() async {
     if (unreadNotificationCount == 0) return;
     notificationInbox =
@@ -992,10 +1007,155 @@ class NewsCubit extends Cubit<NewsStates> {
       if (!isClosed) emit(NewsNotificationsChangedState());
     }
 
+    // Quiet hours: the headline still lands in the inbox above, it just
+    // does not buzz the phone at night.
+    if (notificationPreferences.isQuietAt(DateTime.now())) return;
     await _notificationService.showHeadline(
       category: category,
       article: newArticle,
     );
+  }
+
+  // --- Followed topics («اهتماماتي») ---
+
+  List<String> followedTopicKeys;
+  List<String> customTopics;
+  List<Article> interestsArticles = <Article>[];
+  bool isInterestsLoading = false;
+  String? interestsError;
+  int _interestsPage = 1;
+  bool interestsHasMore = false;
+  bool isInterestsLoadingMore = false;
+
+  bool get followsAnyTopic =>
+      followedTopicKeys.isNotEmpty || customTopics.isNotEmpty;
+
+  bool isFollowingTopic(String key) => followedTopicKeys.contains(key);
+
+  Future<void> toggleFollowedTopic(String key) async {
+    followedTopicKeys = isFollowingTopic(key)
+        ? followedTopicKeys.where((item) => item != key).toList()
+        : <String>[...followedTopicKeys, key];
+    await CacheHelper.putStringList(
+      key: followedTopicsKey,
+      value: followedTopicKeys,
+    );
+    if (!isClosed) emit(NewsInterestsChangedState());
+    unawaited(loadInterestsFeed(forceRefresh: true));
+  }
+
+  Future<void> addCustomTopic(String topic) async {
+    final trimmed = topic.trim();
+    if (trimmed.isEmpty) return;
+    if (customTopics.any(
+      (item) => item.toLowerCase() == trimmed.toLowerCase(),
+    )) {
+      return;
+    }
+    customTopics = <String>[...customTopics, trimmed];
+    await CacheHelper.putStringList(
+      key: customTopicsKey,
+      value: customTopics,
+    );
+    if (!isClosed) emit(NewsInterestsChangedState());
+    unawaited(loadInterestsFeed(forceRefresh: true));
+  }
+
+  Future<void> removeCustomTopic(String topic) async {
+    customTopics = customTopics.where((item) => item != topic).toList();
+    await CacheHelper.putStringList(
+      key: customTopicsKey,
+      value: customTopics,
+    );
+    if (!isClosed) emit(NewsInterestsChangedState());
+    unawaited(loadInterestsFeed(forceRefresh: true));
+  }
+
+  String? get _interestsQuery => buildInterestsQuery(
+        followedKeys: followedTopicKeys,
+        customTopics: customTopics,
+      );
+
+  Future<void> loadInterestsFeed({bool forceRefresh = false}) async {
+    final query = _interestsQuery;
+    if (query == null) {
+      interestsArticles = <Article>[];
+      interestsError = null;
+      interestsHasMore = false;
+      if (!isClosed) emit(NewsInterestsChangedState());
+      return;
+    }
+    if (!forceRefresh && interestsArticles.isNotEmpty) return;
+    isInterestsLoading = true;
+    interestsError = null;
+    emit(NewsInterestsChangedState());
+    try {
+      final fetched = await _apiClient.getEverything(
+        query: query,
+        language: 'ar',
+        sortBy: 'publishedAt',
+        pageSize: feedPageSize,
+      );
+      if (isClosed) return;
+      interestsArticles = dedupeArticles(fetched);
+      _interestsPage = 1;
+      interestsHasMore = fetched.length >= feedPageSize;
+      isInterestsLoading = false;
+      emit(NewsInterestsChangedState());
+    } catch (error) {
+      if (isClosed) return;
+      isInterestsLoading = false;
+      if (interestsArticles.isEmpty) {
+        interestsError = error.toString();
+      }
+      emit(NewsInterestsChangedState());
+    }
+  }
+
+  Future<void> loadMoreInterests() async {
+    final query = _interestsQuery;
+    if (query == null || isInterestsLoadingMore || !interestsHasMore) {
+      return;
+    }
+    isInterestsLoadingMore = true;
+    emit(NewsInterestsChangedState());
+    try {
+      final nextPage = _interestsPage + 1;
+      final fetched = await _apiClient.getEverything(
+        query: query,
+        language: 'ar',
+        sortBy: 'publishedAt',
+        page: nextPage,
+        pageSize: feedPageSize,
+      );
+      if (isClosed) return;
+      _interestsPage = nextPage;
+      interestsHasMore = fetched.length >= feedPageSize;
+      interestsArticles =
+          dedupeArticles(<Article>[...interestsArticles, ...fetched]);
+      isInterestsLoadingMore = false;
+      emit(NewsInterestsChangedState());
+    } catch (_) {
+      if (isClosed) return;
+      isInterestsLoadingMore = false;
+      interestsHasMore = false;
+      emit(NewsInterestsChangedState());
+    }
+  }
+
+  /// Readable export of the saved articles for sharing/backup.
+  String buildSavedExportText() {
+    if (savedArticles.isEmpty) return '';
+    final buffer = StringBuffer('محفوظاتي من أخبار دلوقتي 📰\n');
+    for (final article in savedArticles) {
+      final title = article.title?.trim() ?? '';
+      final url = article.url?.trim() ?? '';
+      if (title.isEmpty && url.isEmpty) continue;
+      buffer.writeln();
+      if (title.isNotEmpty) buffer.writeln('• $title');
+      if (url.isNotEmpty) buffer.writeln(url);
+    }
+    return buffer.toString().trim();
   }
 
   // --- Reading history & article font size ---

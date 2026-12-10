@@ -45,11 +45,30 @@ class NotificationPreferences {
     this.breaking = true,
     this.sports = false,
     this.health = false,
+    this.quietHoursEnabled = false,
+    this.quietStartHour = 23,
+    this.quietEndHour = 7,
   });
 
   final bool breaking;
   final bool sports;
   final bool health;
+
+  /// When on, headline alerts wait silently in the inbox between
+  /// [quietStartHour] and [quietEndHour] (local time, wraps midnight).
+  final bool quietHoursEnabled;
+  final int quietStartHour;
+  final int quietEndHour;
+
+  bool isQuietAt(DateTime time) {
+    if (!quietHoursEnabled) return false;
+    final hour = time.hour;
+    if (quietStartHour == quietEndHour) return false;
+    if (quietStartHour < quietEndHour) {
+      return hour >= quietStartHour && hour < quietEndHour;
+    }
+    return hour >= quietStartHour || hour < quietEndHour;
+  }
 
   bool isEnabled(NotificationCategory category) {
     switch (category) {
@@ -66,11 +85,17 @@ class NotificationPreferences {
     bool? breaking,
     bool? sports,
     bool? health,
+    bool? quietHoursEnabled,
+    int? quietStartHour,
+    int? quietEndHour,
   }) {
     return NotificationPreferences(
       breaking: breaking ?? this.breaking,
       sports: sports ?? this.sports,
       health: health ?? this.health,
+      quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
+      quietStartHour: quietStartHour ?? this.quietStartHour,
+      quietEndHour: quietEndHour ?? this.quietEndHour,
     );
   }
 
@@ -93,6 +118,9 @@ class NotificationPreferences {
       'breaking': breaking,
       'sports': sports,
       'health': health,
+      'quietHoursEnabled': quietHoursEnabled,
+      'quietStartHour': quietStartHour,
+      'quietEndHour': quietEndHour,
     };
   }
 
@@ -101,6 +129,9 @@ class NotificationPreferences {
       breaking: json['breaking'] as bool? ?? true,
       sports: json['sports'] as bool? ?? false,
       health: json['health'] as bool? ?? false,
+      quietHoursEnabled: json['quietHoursEnabled'] as bool? ?? false,
+      quietStartHour: json['quietStartHour'] as int? ?? 23,
+      quietEndHour: json['quietEndHour'] as int? ?? 7,
     );
   }
 

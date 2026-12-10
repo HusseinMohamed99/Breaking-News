@@ -1,3 +1,4 @@
+import 'package:breaking_news/modules/interests/interests_screen.dart';
 import 'package:breaking_news/modules/notifications/notifications_screen.dart';
 import 'package:breaking_news/shared/components/widgets.dart';
 import 'package:breaking_news/shared/cubit/cubit.dart';
@@ -41,7 +42,7 @@ class HomeDiscoveryScreen extends StatelessWidget {
         NewsSection.world => cubit.worldArticles,
       };
 
-  List<StoryRingItem> _buildStoryRings() {
+  List<StoryRingItem> _buildStoryRings(BuildContext context) {
     final items = <StoryRingItem>[
       StoryRingItem(
         id: 'section_egypt',
@@ -117,6 +118,22 @@ class HomeDiscoveryScreen extends StatelessWidget {
 
     items.add(
       StoryRingItem(
+        id: 'action_interests',
+        emoji: '⭐',
+        label: 'اهتماماتي',
+        isSelected: false,
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const InterestsScreen(),
+            ),
+          );
+        },
+      ),
+    );
+
+    items.add(
+      StoryRingItem(
         id: 'action_search',
         emoji: '🔍',
         label: 'بحث',
@@ -163,7 +180,7 @@ class HomeDiscoveryScreen extends StatelessWidget {
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.only(bottom: 6),
-          child: StoriesRingsRow(items: _buildStoryRings()),
+          child: StoriesRingsRow(items: _buildStoryRings(context)),
         ),
       ),
       if (cubit.activeFeedFromCache && activeArticles.isNotEmpty)
