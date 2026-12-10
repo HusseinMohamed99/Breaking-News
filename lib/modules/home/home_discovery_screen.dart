@@ -11,10 +11,7 @@ import 'package:flutter/material.dart';
 /// and notifications buttons, breaking pulse bar, 66px story rings, hero
 /// card, top-now rail, and latest news list.
 class HomeDiscoveryScreen extends StatelessWidget {
-  const HomeDiscoveryScreen({
-    super.key,
-    required this.cubit,
-  });
+  const HomeDiscoveryScreen({super.key, required this.cubit});
 
   final NewsCubit cubit;
 
@@ -139,7 +136,7 @@ class HomeDiscoveryScreen extends StatelessWidget {
         child: SafeArea(
           bottom: false,
           child: _DlwaqtiHomeHeader(
-            isDark: cubit.isDark,
+            isDark: Theme.of(context).brightness == Brightness.dark,
             unreadNotificationCount: cubit.unreadNotificationCount,
             onToggleTheme: () => cubit.changeAppMode(),
             onRefresh: () => cubit.refreshCurrentSection(),
@@ -259,8 +256,9 @@ class _DlwaqtiHomeHeader extends StatelessWidget {
                       ),
                       TextSpan(
                         text: 'دلوقتي',
-                        style:
-                            DlwaqtiTextStyles.wordmark(color: palette.primary),
+                        style: DlwaqtiTextStyles.wordmark(
+                          color: palette.primary,
+                        ),
                       ),
                     ],
                   ),

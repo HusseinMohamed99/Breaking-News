@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:breaking_news/core/preferences/app_theme_preference.dart';
 import 'package:breaking_news/core/services/notifications/notification_models.dart';
 import 'package:breaking_news/core/services/cache/feed_cache.dart';
 import 'package:breaking_news/core/services/notifications/notification_service.dart';
@@ -44,6 +45,10 @@ class NewsCubit extends Cubit<NewsStates> {
         articleFontScale = ArticleFontScale.normalize(
           (CacheHelper.getData(key: articleFontScaleKey) as num?)?.toDouble(),
         ),
+        themePreference = AppThemePreference.decode(
+          CacheHelper.getString(key: themePreferenceKey),
+          legacyIsDark: CacheHelper.getBoolean(key: 'isDark'),
+        ),
         super(NewsInitialState()) {
     unawaited(_notificationService.initialize());
   }
@@ -58,6 +63,7 @@ class NewsCubit extends Cubit<NewsStates> {
   static const int maxNotificationInboxItems = 50;
   static const String readingHistoryKey = 'reading_history';
   static const String articleFontScaleKey = 'article_font_scale';
+  static const String themePreferenceKey = 'theme_mode';
   static const int maxReadingHistoryEntries = 50;
   static const int maxCachedFeedArticles = 30;
 
@@ -397,8 +403,9 @@ class NewsCubit extends Cubit<NewsStates> {
         emit(NewsWorldSuccessState());
         return;
       }
-      final articles =
-          await _apiClient.getTopHeadlinesBySources(worldSourceIds);
+      final articles = await _apiClient.getTopHeadlinesBySources(
+        worldSourceIds,
+      );
       if (isClosed) return;
       worldArticles = articles;
       isWorldLoading = false;
@@ -477,75 +484,87 @@ class NewsCubit extends Cubit<NewsStates> {
   }
 
   void getSports({bool forceRefresh = false}) {
-    unawaited(_fetchCategory(
-      key: 'sports',
-      current: sports,
-      loadingState: NewsGetSportsLoadingState(),
-      successState: NewsGetSportsSuccessState(),
-      errorState: (error) => NewsGetSportsErrorState(error),
-      assign: (articles) => sports = articles,
-      forceRefresh: forceRefresh,
-    ));
+    unawaited(
+      _fetchCategory(
+        key: 'sports',
+        current: sports,
+        loadingState: NewsGetSportsLoadingState(),
+        successState: NewsGetSportsSuccessState(),
+        errorState: (error) => NewsGetSportsErrorState(error),
+        assign: (articles) => sports = articles,
+        forceRefresh: forceRefresh,
+      ),
+    );
   }
 
   void getBusiness({bool forceRefresh = false}) {
-    unawaited(_fetchCategory(
-      key: 'business',
-      current: business,
-      loadingState: NewsGetBusinessLoadingState(),
-      successState: NewsGetBusinessSuccessState(),
-      errorState: (error) => NewsGetBusinessErrorState(error),
-      assign: (articles) => business = articles,
-      forceRefresh: forceRefresh,
-    ));
+    unawaited(
+      _fetchCategory(
+        key: 'business',
+        current: business,
+        loadingState: NewsGetBusinessLoadingState(),
+        successState: NewsGetBusinessSuccessState(),
+        errorState: (error) => NewsGetBusinessErrorState(error),
+        assign: (articles) => business = articles,
+        forceRefresh: forceRefresh,
+      ),
+    );
   }
 
   void getScience({bool forceRefresh = false}) {
-    unawaited(_fetchCategory(
-      key: 'science',
-      current: science,
-      loadingState: NewsGetScienceLoadingState(),
-      successState: NewsGetScienceSuccessState(),
-      errorState: (error) => NewsGetScienceErrorState(error),
-      assign: (articles) => science = articles,
-      forceRefresh: forceRefresh,
-    ));
+    unawaited(
+      _fetchCategory(
+        key: 'science',
+        current: science,
+        loadingState: NewsGetScienceLoadingState(),
+        successState: NewsGetScienceSuccessState(),
+        errorState: (error) => NewsGetScienceErrorState(error),
+        assign: (articles) => science = articles,
+        forceRefresh: forceRefresh,
+      ),
+    );
   }
 
   void getTechnology({bool forceRefresh = false}) {
-    unawaited(_fetchCategory(
-      key: 'technology',
-      current: technology,
-      loadingState: NewsGetTechnologyLoadingState(),
-      successState: NewsGetTechnologySuccessState(),
-      errorState: (error) => NewsGetTechnologyErrorState(error),
-      assign: (articles) => technology = articles,
-      forceRefresh: forceRefresh,
-    ));
+    unawaited(
+      _fetchCategory(
+        key: 'technology',
+        current: technology,
+        loadingState: NewsGetTechnologyLoadingState(),
+        successState: NewsGetTechnologySuccessState(),
+        errorState: (error) => NewsGetTechnologyErrorState(error),
+        assign: (articles) => technology = articles,
+        forceRefresh: forceRefresh,
+      ),
+    );
   }
 
   void getHealth({bool forceRefresh = false}) {
-    unawaited(_fetchCategory(
-      key: 'health',
-      current: health,
-      loadingState: NewsGetHealthLoadingState(),
-      successState: NewsGetHealthSuccessState(),
-      errorState: (error) => NewsGetHealthErrorState(error),
-      assign: (articles) => health = articles,
-      forceRefresh: forceRefresh,
-    ));
+    unawaited(
+      _fetchCategory(
+        key: 'health',
+        current: health,
+        loadingState: NewsGetHealthLoadingState(),
+        successState: NewsGetHealthSuccessState(),
+        errorState: (error) => NewsGetHealthErrorState(error),
+        assign: (articles) => health = articles,
+        forceRefresh: forceRefresh,
+      ),
+    );
   }
 
   void getEntertainment({bool forceRefresh = false}) {
-    unawaited(_fetchCategory(
-      key: 'entertainment',
-      current: entertainment,
-      loadingState: NewsGetEntertainmentLoadingState(),
-      successState: NewsGetEntertainmentSuccessState(),
-      errorState: (error) => NewsGetEntertainmentErrorState(error),
-      assign: (articles) => entertainment = articles,
-      forceRefresh: forceRefresh,
-    ));
+    unawaited(
+      _fetchCategory(
+        key: 'entertainment',
+        current: entertainment,
+        loadingState: NewsGetEntertainmentLoadingState(),
+        successState: NewsGetEntertainmentSuccessState(),
+        errorState: (error) => NewsGetEntertainmentErrorState(error),
+        assign: (articles) => entertainment = articles,
+        forceRefresh: forceRefresh,
+      ),
+    );
   }
 
   // --- Arabic-first Search & Recent Searches ---
@@ -638,10 +657,7 @@ class NewsCubit extends Cubit<NewsStates> {
       updated.removeRange(maxRecentSearches, updated.length);
     }
     recentSearches = updated;
-    await CacheHelper.putStringList(
-      key: recentSearchesKey,
-      value: updated,
-    );
+    await CacheHelper.putStringList(key: recentSearchesKey, value: updated);
   }
 
   Future<void> clearRecentSearches() async {
@@ -690,8 +706,9 @@ class NewsCubit extends Cubit<NewsStates> {
 
   Future<void> toggleBookmark(Article article) async {
     final key = article.bookmarkKey;
-    final existingIndex =
-        savedArticles.indexWhere((item) => item.bookmarkKey == key);
+    final existingIndex = savedArticles.indexWhere(
+      (item) => item.bookmarkKey == key,
+    );
     if (existingIndex >= 0) {
       savedArticles = List<Article>.from(savedArticles)
         ..removeAt(existingIndex);
@@ -720,6 +737,17 @@ class NewsCubit extends Cubit<NewsStates> {
     }
   }
 
+  Future<void> clearSavedArticles() async {
+    savedArticles = <Article>[];
+    await CacheHelper.putString(
+      key: savedArticlesKey,
+      value: encodeSavedArticles(savedArticles),
+    );
+    if (!isClosed) {
+      emit(NewsBookmarksChangedState());
+    }
+  }
+
   // --- Notifications (local, deduped, honest scope) ---
 
   NotificationPreferences notificationPreferences;
@@ -734,9 +762,7 @@ class NewsCubit extends Cubit<NewsStates> {
     void Function(Article article)? onNotificationTap,
   }) {
     unawaited(
-      _notificationService.initialize(
-        onNotificationTap: onNotificationTap,
-      ),
+      _notificationService.initialize(onNotificationTap: onNotificationTap),
     );
   }
 
@@ -749,8 +775,10 @@ class NewsCubit extends Cubit<NewsStates> {
     NotificationCategory category,
     bool enabled,
   ) async {
-    notificationPreferences =
-        notificationPreferences.withCategory(category, enabled);
+    notificationPreferences = notificationPreferences.withCategory(
+      category,
+      enabled,
+    );
     await CacheHelper.putString(
       key: notificationPreferencesKey,
       value: notificationPreferences.encode(),
@@ -800,16 +828,15 @@ class NewsCubit extends Cubit<NewsStates> {
     String egyptCategoryKey,
     List<Article> articles,
   ) async {
-    final category =
-        NotificationCategory.fromEgyptCategoryKey(egyptCategoryKey);
+    final category = NotificationCategory.fromEgyptCategoryKey(
+      egyptCategoryKey,
+    );
     if (category == null) return;
 
-    final seenKeys =
-        CacheHelper.getStringList(key: _seenHeadlinesKey(category));
-    final result = checkForNewHeadline(
-      articles: articles,
-      seenKeys: seenKeys,
+    final seenKeys = CacheHelper.getStringList(
+      key: _seenHeadlinesKey(category),
     );
+    final result = checkForNewHeadline(articles: articles, seenKeys: seenKeys);
     await CacheHelper.putStringList(
       key: _seenHeadlinesKey(category),
       value: result.updatedSeenKeys,
@@ -832,8 +859,10 @@ class NewsCubit extends Cubit<NewsStates> {
         ...notificationInbox,
       ];
       if (notificationInbox.length > maxNotificationInboxItems) {
-        notificationInbox =
-            notificationInbox.sublist(0, maxNotificationInboxItems);
+        notificationInbox = notificationInbox.sublist(
+          0,
+          maxNotificationInboxItems,
+        );
       }
       await _persistNotificationInbox();
       if (!isClosed) emit(NewsNotificationsChangedState());
@@ -858,9 +887,8 @@ class NewsCubit extends Cubit<NewsStates> {
       return decoded
           .whereType<Map>()
           .map(
-            (item) => ReadingHistoryEntry.fromJson(
-              Map<String, dynamic>.from(item),
-            ),
+            (item) =>
+                ReadingHistoryEntry.fromJson(Map<String, dynamic>.from(item)),
           )
           .toList();
     } catch (_) {
@@ -878,9 +906,7 @@ class NewsCubit extends Cubit<NewsStates> {
     );
     await CacheHelper.putString(
       key: readingHistoryKey,
-      value: jsonEncode(
-        readingHistory.map((entry) => entry.toJson()).toList(),
-      ),
+      value: jsonEncode(readingHistory.map((entry) => entry.toJson()).toList()),
     );
     if (!isClosed) emit(NewsHistoryChangedState());
   }
@@ -900,17 +926,46 @@ class NewsCubit extends Cubit<NewsStates> {
     if (!isClosed) emit(NewsSettingsChangedState());
   }
 
-  bool isDark = false;
+  /// User-chosen appearance; [AppThemePreference.system] by default on
+  /// new installs, migrated from the legacy `isDark` boolean otherwise.
+  AppThemePreference themePreference;
 
+  /// Effective dark flag for explicit light/dark choices. Kept for the
+  /// home header toggle; under [AppThemePreference.system] the header
+  /// reads the platform brightness from the theme instead.
+  bool get isDark => themePreference == AppThemePreference.dark;
+
+  Future<void> setThemePreference(AppThemePreference preference) async {
+    themePreference = preference;
+    if (!isClosed) emit(AppChangeModeState());
+    await CacheHelper.putString(
+      key: themePreferenceKey,
+      value: preference.name,
+    );
+    // Keep the legacy boolean in sync for older installs / downgrades.
+    if (preference != AppThemePreference.system) {
+      await CacheHelper.putBoolean(
+        key: 'isDark',
+        value: preference == AppThemePreference.dark,
+      );
+    }
+  }
+
+  /// Legacy entry point kept compatible: `fromShared` seeds the
+  /// preference only when nothing was stored yet, and a bare call (the
+  /// home header toggle) flips between explicit light and dark.
   void changeAppMode({bool? fromShared}) {
     if (fromShared != null) {
-      isDark = fromShared;
+      if (CacheHelper.getString(key: themePreferenceKey) == null) {
+        themePreference =
+            fromShared ? AppThemePreference.dark : AppThemePreference.light;
+      }
       emit(AppChangeModeState());
-    } else {
-      isDark = !isDark;
-      CacheHelper.putBoolean(key: 'isDark', value: isDark).then((value) {
-        emit(AppChangeModeState());
-      });
+      return;
     }
+    final next = themePreference == AppThemePreference.dark
+        ? AppThemePreference.light
+        : AppThemePreference.dark;
+    unawaited(setThemePreference(next));
   }
 }
