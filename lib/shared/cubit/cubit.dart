@@ -5,6 +5,7 @@ import 'package:breaking_news/core/preferences/app_theme_preference.dart';
 import 'package:breaking_news/core/services/notifications/notification_models.dart';
 import 'package:breaking_news/core/services/cache/feed_cache.dart';
 import 'package:breaking_news/core/services/notifications/notification_service.dart';
+import 'package:breaking_news/core/utils/article_feed_quality.dart';
 import 'package:breaking_news/core/utils/article_sorting.dart';
 import 'package:breaking_news/modules/business/business_screen.dart';
 import 'package:breaking_news/modules/entertainment/entertainment_screen.dart';
@@ -135,6 +136,40 @@ class NewsCubit extends Cubit<NewsStates> {
   bool isEgyptLoading = false;
   String? egyptError;
 
+  /// Pagination for the `everything`-backed feeds (Egypt + Arab World).
+  /// A full page back means there may be more; a short page ends it.
+  static const int feedPageSize = 20;
+  final Map<String, int> _egyptPages = <String, int>{};
+  final Set<String> _egyptHasMore = <String>{};
+  bool isEgyptLoadingMore = false;
+  int _arabWorldPage = 1;
+  bool arabWorldHasMore = false;
+  bool isArabWorldLoadingMore = false;
+
+  bool get egyptHasMore => _egyptHasMore.contains(activeEgyptCategory.key);
+
+  bool get activeFeedHasMore => switch (currentSection) {
+        NewsSection.egypt => egyptHasMore,
+        NewsSection.arabWorld =>
+          selectedArabSourceId == null && arabWorldHasMore,
+        NewsSection.world => false,
+      };
+
+  bool get activeFeedLoadingMore => switch (currentSection) {
+        NewsSection.egypt => isEgyptLoadingMore,
+        NewsSection.arabWorld => isArabWorldLoadingMore,
+        NewsSection.world => false,
+      };
+
+  /// Every article currently loaded anywhere, for related-article picks.
+  List<Article> get relatedPool => <Article>[
+        ...egyptArticles,
+        ...activeArabArticles,
+        ...worldArticles,
+        ...savedArticles,
+        ...readingHistory.map((entry) => entry.article),
+      ];
+
   EgyptCategoryFilter get activeEgyptCategory =>
       NewsQueries.egyptCategories[selectedEgyptCategoryIndex];
 
@@ -258,13 +293,21 @@ class NewsCubit extends Cubit<NewsStates> {
     emit(NewsEgyptLoadingState());
 
     try {
-      final articles = await _apiClient.getEverything(
+      final fetched = await _apiClient.getEverything(
         query: category.query,
         language: 'ar',
         sortBy: 'publishedAt',
+        pageSize: feedPageSize,
       );
       if (isClosed) return;
+      final articles = dedupeArticles(fetched);
       _egyptFeeds[category.key] = articles;
+      _egyptPages[category.key] = 1;
+      if (fetched.length >= feedPageSize) {
+        _egyptHasMore.add(category.key);
+      } else {
+        _egyptHasMore.remove(category.key);
+      }
       isEgyptLoading = false;
       egyptError = null;
       emit(NewsEgyptSuccessState());
@@ -282,6 +325,82 @@ class NewsCubit extends Cubit<NewsStates> {
         egyptError = error.toString();
         emit(NewsEgyptErrorState(error.toString()));
       }
+    }
+  }
+
+  /// Appends the next Egypt page for the active category. Failures keep
+  /// the current list and simply stop offering more.
+  Future<void> loadMoreEgypt() async {
+    final category = activeEgyptCategory;
+    if (isEgyptLoadingMore || !egyptHasMore) return;
+    isEgyptLoadingMore = true;
+    emit(NewsEgyptLoadingState());
+    try {
+      final nextPage = (_egyptPages[category.key] ?? 1) + 1;
+      final fetched = await _apiClient.getEverything(
+        query: category.query,
+        language: 'ar',
+        sortBy: 'publishedAt',
+        page: nextPage,
+        pageSize: feedPageSize,
+      );
+      if (isClosed) return;
+      _egyptPages[category.key] = nextPage;
+      if (fetched.length < feedPageSize) {
+        _egyptHasMore.remove(category.key);
+      }
+      _egyptFeeds[category.key] = dedupeArticles(
+        <Article>[...?_egyptFeeds[category.key], ...fetched],
+      );
+      isEgyptLoadingMore = false;
+      emit(NewsEgyptSuccessState());
+    } catch (_) {
+      if (isClosed) return;
+      isEgyptLoadingMore = false;
+      _egyptHasMore.remove(category.key);
+      emit(NewsEgyptSuccessState());
+    }
+  }
+
+  /// Appends the next Arab World page (the combined feed only; single
+  /// sources come from top-headlines, which has no paging here).
+  Future<void> loadMoreArabWorld() async {
+    if (isArabWorldLoadingMore || !arabWorldHasMore) return;
+    if (selectedArabSourceId != null) return;
+    isArabWorldLoadingMore = true;
+    emit(NewsArabWorldLoadingState());
+    try {
+      final nextPage = _arabWorldPage + 1;
+      final fetched = await _apiClient.getEverything(
+        query: NewsQueries.arabWorldQuery,
+        language: 'ar',
+        sortBy: 'publishedAt',
+        page: nextPage,
+        pageSize: feedPageSize,
+      );
+      if (isClosed) return;
+      _arabWorldPage = nextPage;
+      arabWorldHasMore = fetched.length >= feedPageSize;
+      _arabWorldArticles =
+          dedupeArticles(<Article>[..._arabWorldArticles, ...fetched]);
+      isArabWorldLoadingMore = false;
+      emit(NewsArabWorldSuccessState());
+    } catch (_) {
+      if (isClosed) return;
+      isArabWorldLoadingMore = false;
+      arabWorldHasMore = false;
+      emit(NewsArabWorldSuccessState());
+    }
+  }
+
+  Future<void> loadMoreActiveFeed() {
+    switch (currentSection) {
+      case NewsSection.egypt:
+        return loadMoreEgypt();
+      case NewsSection.arabWorld:
+        return loadMoreArabWorld();
+      case NewsSection.world:
+        return Future<void>.value();
     }
   }
 
@@ -339,18 +458,23 @@ class NewsCubit extends Cubit<NewsStates> {
     emit(NewsArabWorldLoadingState());
 
     try {
-      final List<Article> articles;
+      List<Article> articles;
       if (sourceId == null) {
-        articles = await _apiClient.getEverything(
+        final fetched = await _apiClient.getEverything(
           query: NewsQueries.arabWorldQuery,
           language: 'ar',
           sortBy: 'publishedAt',
+          pageSize: feedPageSize,
         );
         if (isClosed) return;
+        articles = dedupeArticles(fetched);
         _arabWorldArticles = articles;
+        _arabWorldPage = 1;
+        arabWorldHasMore = fetched.length >= feedPageSize;
       } else {
         articles = await _apiClient.getTopHeadlinesBySources([sourceId]);
         if (isClosed) return;
+        articles = dedupeArticles(articles);
         _arabSourceFeeds[sourceId] = articles;
       }
       isArabWorldLoading = false;
@@ -407,7 +531,7 @@ class NewsCubit extends Cubit<NewsStates> {
         worldSourceIds,
       );
       if (isClosed) return;
-      worldArticles = articles;
+      worldArticles = dedupeArticles(articles);
       isWorldLoading = false;
       worldError = null;
       emit(NewsWorldSuccessState());

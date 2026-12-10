@@ -45,6 +45,8 @@ class _FailingNewsApiClient extends NewsApiClient {
     required String query,
     String? language = 'ar',
     String sortBy = 'publishedAt',
+    int page = 1,
+    int pageSize = 20,
   }) async {
     throw StateError('offline');
   }
@@ -58,6 +60,8 @@ class _RecordingSearchClient extends NewsApiClient {
     required String query,
     String? language = 'ar',
     String sortBy = 'publishedAt',
+    int page = 1,
+    int pageSize = 20,
   }) async {
     lastSortBy = sortBy;
     return <Article>[_article('1')];

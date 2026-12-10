@@ -40,6 +40,9 @@ Widget articleBuilder(
   String? emptyMessage,
   String? sectionLabel,
   List<Widget> topSlivers = const <Widget>[],
+  bool hasMore = false,
+  bool isLoadingMore = false,
+  VoidCallback? onLoadMore,
 }) {
   final palette = DlwaqtiColors.of(context);
 
@@ -187,7 +190,7 @@ Widget articleBuilder(
         ),
       ),
       SliverPadding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+        padding: EdgeInsets.fromLTRB(16, 0, 16, hasMore ? 16 : 110),
         sliver: SliverList.separated(
           itemCount: latestArticles.length,
           itemBuilder: (context, index) => NewsCard(
@@ -197,6 +200,25 @@ Widget articleBuilder(
           separatorBuilder: (context, index) => const SizedBox(height: 12),
         ),
       ),
+      if (hasMore)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+            child: OutlinedButton.icon(
+              onPressed: isLoadingMore ? null : onLoadMore,
+              icon: isLoadingMore
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2.2),
+                    )
+                  : const Icon(Icons.expand_more_rounded, size: 20),
+              label: Text(
+                isLoadingMore ? 'بنحمّل أخبار أقدم…' : 'حمّل أخبار أقدم',
+              ),
+            ),
+          ),
+        ),
     ],
   );
 
