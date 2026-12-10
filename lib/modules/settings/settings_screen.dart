@@ -12,7 +12,7 @@ import 'package:share_plus/share_plus.dart';
 
 /// Public landing page shared when the user shares the app itself.
 const String dlwaqtiLandingUrl =
-    'https://husseinmohamed99.github.io/Breaking-News/';
+    'https://husseinmohamed99.github.io/Akhbar-Dlwaqti/';
 
 /// Settings + about: appearance, article font size, notifications entry,
 /// local-data controls, sharing the app, and an honest about section.

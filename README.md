@@ -131,4 +131,4 @@ flutter run \
 
 ## Issues & Support
 
-Report bugs or feedback via [GitHub Issues](https://github.com/HusseinMohamed99/Breaking-News/issues).
+Report bugs or feedback via [GitHub Issues](https://github.com/HusseinMohamed99/Akhbar-Dlwaqti/issues).
