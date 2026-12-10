@@ -847,6 +847,8 @@ class _FakeNewsApiClient extends NewsApiClient {
     required String query,
     String? language = 'ar',
     String sortBy = 'publishedAt',
+    int page = 1,
+    int pageSize = 20,
   }) async {
     lastSearchLanguage = language;
     if (query.startsWith('السعودية')) {

@@ -1,4 +1,6 @@
+import 'package:breaking_news/core/utils/article_feed_quality.dart';
 import 'package:breaking_news/core/utils/article_sorting.dart';
+import 'package:breaking_news/shared/components/news_card.dart';
 import 'package:breaking_news/shared/components/article_date.dart';
 import 'package:breaking_news/shared/components/article_image.dart';
 import 'package:breaking_news/shared/components/launcher.dart';
@@ -9,6 +11,7 @@ import 'package:breaking_news/shared/models/article.dart';
 import 'package:breaking_news/shared/styles/dlwaqti_colors.dart';
 import 'package:breaking_news/shared/styles/dlwaqti_text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -288,7 +291,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                       else if (showContent)
                         Directionality(
                           textDirection: articleDir,
-                          child: Text(
+                          child: SelectableText(
                             cleanedContent,
                             style: DlwaqtiTextStyles.articleBody(
                               color: palette.ink,
@@ -340,8 +343,38 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                             ),
                             label: const Text('مشاركة'),
                           ),
+                          if (hasUrl)
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await Clipboard.setData(
+                                  ClipboardData(
+                                    text: article.url!.trim(),
+                                  ),
+                                );
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('اتنسخ رابط المقال ✅'),
+                                  ),
+                                );
+                              },
+                              icon: Icon(
+                                Icons.link_rounded,
+                                size: 18,
+                                color: palette.ink,
+                              ),
+                              label: const Text('نسخ الرابط'),
+                            ),
                         ],
                       ),
+                      if (cubit != null) ...[
+                        const SizedBox(height: 30),
+                        _RelatedArticles(
+                          article: article,
+                          pool: cubit.relatedPool,
+                          sectionLabel: sectionLabel,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -504,6 +537,43 @@ class _GlassCircleButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// «اقرأ كمان» — related stories picked from articles already loaded in
+/// the app (same source first). Hidden entirely when nothing real is
+/// available, so it never invents content.
+class _RelatedArticles extends StatelessWidget {
+  const _RelatedArticles({
+    required this.article,
+    required this.pool,
+    required this.sectionLabel,
+  });
+
+  final Article article;
+  final List<Article> pool;
+  final String? sectionLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = DlwaqtiColors.of(context);
+    final related = relatedArticles(article, pool);
+    if (related.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'اقرأ كمان 👀',
+          style: DlwaqtiTextStyles.sectionTitle(color: palette.ink),
+        ),
+        const SizedBox(height: 12),
+        for (var i = 0; i < related.length; i++) ...[
+          NewsCard(article: related[i], sectionLabel: sectionLabel),
+          if (i != related.length - 1) const SizedBox(height: 12),
+        ],
+      ],
     );
   }
 }

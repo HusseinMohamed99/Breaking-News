@@ -65,11 +65,15 @@ class NewsApiClient {
     required String query,
     String? language = 'ar',
     String sortBy = 'publishedAt',
+    int page = 1,
+    int pageSize = 20,
   }) async {
     _requireApiKey();
     final params = <String, dynamic>{
       'q': query,
       'sortBy': sortBy,
+      'page': page,
+      'pageSize': pageSize,
       'apiKey': _effectiveApiKey,
     };
     if (language != null && language.isNotEmpty) {
